@@ -18,6 +18,10 @@ import {
   SlidersHorizontal,
   Users,
   Phone,
+  Sun,
+  Moon,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -303,12 +307,120 @@ function scoreAndFilterAreaShops(shops, areaSignals) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// LIGHT / DARK THEME CSS VARIABLES (BLINKIT LIGHT DEFAULT + POLISHED DARK)
+// ═══════════════════════════════════════════════════════════════════
+const THEME_STYLE_CSS = `
+  .quttr-get-root,
+  .quttr-get-root[data-theme="light"] {
+    --q-bg: #F8F9FA;
+    --q-surface: #FFFFFF;
+    --q-surface-soft: #F1F3F5;
+    --q-surface-hover: #ECEFF2;
+    --q-surface-glass: rgba(255, 255, 255, 0.84);
+    --q-surface-glass-scrolled: rgba(255, 255, 255, 0.95);
+    --q-text: #1A1A1A;
+    --q-text-2: #4B5563;
+    --q-text-3: #6B7280;
+    --q-border: rgba(15, 23, 42, 0.08);
+    --q-border-strong: rgba(15, 23, 42, 0.14);
+    --q-card-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.09), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+    --q-card-shadow-hover: 0 20px 40px -12px rgba(15, 23, 42, 0.14), 0 6px 18px -4px rgba(15, 23, 42, 0.06);
+    --q-header-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+    --q-track-bg: #EAECEF;
+    --q-pill-active-bg: #FFFFFF;
+    --q-pill-active-text: #1A1A1A;
+    --q-cta-green-bg: linear-gradient(135deg, #0C831F 0%, #096B18 100%);
+    --q-cta-green-shadow: 0 12px 26px rgba(12, 131, 31, 0.28);
+    --q-cta-yellow-bg: #F8CB46;
+    --q-cta-yellow-hover: #F5C024;
+    --q-cta-yellow-text: #1A1A1A;
+    --q-cta-yellow-shadow: 0 10px 24px rgba(248, 203, 70, 0.35);
+    --q-placeholder-bg: linear-gradient(135deg, #FFF7DA 0%, #F1F8F3 52%, #E9ECEF 100%);
+    --q-skeleton-1: #E9ECEF;
+    --q-skeleton-2: #F4F6F8;
+    --q-banner-bg: linear-gradient(135deg, #FFFDF5 0%, #FFFFFF 55%, #F2FBF4 100%);
+    --q-sticky-bg: rgba(255, 255, 255, 0.94);
+    --q-accent-green-text: #0C831F;
+    --q-accent-green-soft: rgba(12, 131, 31, 0.10);
+    --q-accent-green-border: rgba(12, 131, 31, 0.24);
+    --q-accent-amber-text: #B45309;
+    --q-accent-amber-soft: rgba(248, 203, 70, 0.24);
+    --q-accent-amber-border: rgba(217, 119, 6, 0.28);
+    --q-glow-1: rgba(12, 131, 31, 0.07);
+    --q-glow-2: rgba(248, 203, 70, 0.14);
+    color-scheme: light;
+  }
+
+  .quttr-get-root[data-theme="dark"] {
+    --q-bg: #0F1115;
+    --q-surface: #161920;
+    --q-surface-soft: #1E222B;
+    --q-surface-hover: #252A35;
+    --q-surface-glass: rgba(15, 17, 21, 0.72);
+    --q-surface-glass-scrolled: rgba(15, 17, 21, 0.90);
+    --q-text: #F4F4F5;
+    --q-text-2: rgba(244, 244, 245, 0.72);
+    --q-text-3: rgba(244, 244, 245, 0.52);
+    --q-border: rgba(255, 255, 255, 0.08);
+    --q-border-strong: rgba(255, 255, 255, 0.14);
+    --q-card-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    --q-card-shadow-hover: 0 24px 56px rgba(0, 0, 0, 0.72);
+    --q-header-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
+    --q-track-bg: rgba(255, 255, 255, 0.06);
+    --q-pill-active-bg: #FFFFFF;
+    --q-pill-active-text: #0F1115;
+    --q-cta-green-bg: linear-gradient(135deg, #0C9D26 0%, #09801E 100%);
+    --q-cta-green-shadow: 0 12px 28px rgba(12, 157, 38, 0.36);
+    --q-cta-yellow-bg: #F8CB46;
+    --q-cta-yellow-hover: #FAD666;
+    --q-cta-yellow-text: #1A1A1A;
+    --q-cta-yellow-shadow: 0 10px 26px rgba(248, 203, 70, 0.25);
+    --q-placeholder-bg: linear-gradient(135deg, #1E2028 0%, #161920 55%, #111318 100%);
+    --q-skeleton-1: #1C2029;
+    --q-skeleton-2: #252A36;
+    --q-banner-bg: linear-gradient(135deg, #161920 0%, #191D26 55%, #14221B 100%);
+    --q-sticky-bg: rgba(22, 25, 32, 0.94);
+    --q-accent-green-text: #34D399;
+    --q-accent-green-soft: rgba(16, 185, 129, 0.14);
+    --q-accent-green-border: rgba(52, 211, 153, 0.30);
+    --q-accent-amber-text: #FCD34D;
+    --q-accent-amber-soft: rgba(245, 158, 11, 0.16);
+    --q-accent-amber-border: rgba(251, 191, 36, 0.30);
+    --q-glow-1: rgba(16, 185, 129, 0.09);
+    --q-glow-2: rgba(230, 57, 70, 0.07);
+    color-scheme: dark;
+  }
+
+  @keyframes quttrShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .quttr-skeleton {
+    background: linear-gradient(90deg, var(--q-skeleton-1) 25%, var(--q-skeleton-2) 50%, var(--q-skeleton-1) 75%);
+    background-size: 200% 100%;
+    animation: quttrShimmer 1.6s ease-in-out infinite;
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════════
 // MAIN EXPORT
 // ═══════════════════════════════════════════════════════════════════
 export default function Page() {
   return (
     <MotionConfig reducedMotion="user">
-      <Suspense fallback={<PageSkeleton mode="shop" />}>
+      <style dangerouslySetInnerHTML={{ __html: THEME_STYLE_CSS }} />
+      <Suspense
+        fallback={
+          <div
+            data-theme="light"
+            className="quttr-get-root min-h-screen pt-20"
+            style={{ backgroundColor: 'var(--q-bg)', color: 'var(--q-text)' }}
+          >
+            <PageSkeleton mode="shop" />
+          </div>
+        }
+      >
         <QrLandingExperience />
       </Suspense>
     </MotionConfig>
@@ -342,6 +454,7 @@ function QrLandingExperience() {
   const [sessionId, setSessionId] = useState('');
   const [platform, setPlatform] = useState('other');
   const [scrolled, setScrolled] = useState(false);
+  const [theme, setTheme] = useState('light'); // Default to Blinkit Light Theme
 
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState('loading'); // 'shop' | 'area'
@@ -358,10 +471,34 @@ function QrLandingExperience() {
   useEffect(() => {
     setSessionId(sidParam || makeSessionId());
     setPlatform(detectPlatform());
+    try {
+      const saved = window.localStorage.getItem('quttr_qr_theme');
+      if (saved === 'light' || saved === 'dark') {
+        setTheme(saved);
+      }
+    } catch (e) {}
     const onScroll = () => setScrolled(window.scrollY > 30);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [sidParam]);
+
+  useEffect(() => {
+    const prevBodyBg = document.body.style.backgroundColor;
+    const prevBodyColor = document.body.style.color;
+    document.body.style.backgroundColor = theme === 'dark' ? '#0F1115' : '#F8F9FA';
+    document.body.style.color = theme === 'dark' ? '#F4F4F5' : '#1A1A1A';
+    try {
+      window.localStorage.setItem('quttr_qr_theme', theme);
+    } catch (e) {}
+    return () => {
+      document.body.style.backgroundColor = prevBodyBg;
+      document.body.style.color = prevBodyColor;
+    };
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
 
   // Platform-aware store links
   const storeLinks = useMemo(() => {
@@ -650,20 +787,35 @@ function QrLandingExperience() {
       />
 
       <div
+        data-theme={theme}
         style={{
           fontFamily:
             "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Noto Sans Devanagari', sans-serif",
+          backgroundColor: 'var(--q-bg)',
+          color: 'var(--q-text)',
         }}
-        className="min-h-screen bg-[#09090B] text-white antialiased overflow-x-hidden selection:bg-emerald-500/30 selection:text-white"
+        className={`quttr-get-root min-h-screen antialiased overflow-x-hidden transition-colors duration-300 ${
+          theme === 'light'
+            ? 'selection:bg-emerald-500/20 selection:text-[#1A1A1A]'
+            : 'selection:bg-emerald-500/30 selection:text-white'
+        }`}
       >
-        {/* Subtle ambient Apple/Obsidian atmospheric lighting */}
+        {/* Subtle ambient atmospheric lighting */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-emerald-500/[0.08] rounded-full blur-[120px]" />
-          <div className="absolute top-1/3 -right-32 w-[420px] h-[420px] bg-[#E63946]/[0.07] rounded-full blur-[130px]" />
+          <div
+            className="absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[420px] rounded-full blur-[120px] transition-colors duration-500"
+            style={{ backgroundColor: 'var(--q-glow-1)' }}
+          />
+          <div
+            className="absolute top-1/3 -right-32 w-[420px] h-[420px] rounded-full blur-[130px] transition-colors duration-500"
+            style={{ backgroundColor: 'var(--q-glow-2)' }}
+          />
         </div>
 
         <HeaderBar
           scrolled={scrolled}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           downloadUrl={storeLinks.customerPrimary}
           onDownload={handleCustomerDownload}
         />
@@ -693,6 +845,7 @@ function QrLandingExperience() {
                   barbers={activeBarbers}
                   activation={activeActivation}
                   platform={platform}
+                  theme={theme}
                   storeLinks={storeLinks}
                   onDownload={handleCustomerDownload}
                   showBack={fromAreaView && areaShops.length > 0}
@@ -713,6 +866,7 @@ function QrLandingExperience() {
                   shops={areaShops}
                   exactCount={areaExactCount}
                   platform={platform}
+                  theme={theme}
                   storeLinks={storeLinks}
                   onDownload={handleCustomerDownload}
                   onViewShop={handleSelectShopFromArea}
@@ -722,6 +876,7 @@ function QrLandingExperience() {
           </AnimatePresence>
 
           <BarberPartnerBanner
+            theme={theme}
             businessUrl={storeLinks.businessPrimary}
             onDownload={handleBusinessDownload}
           />
@@ -732,6 +887,7 @@ function QrLandingExperience() {
         {/* Mobile Sticky Blinkit-Style Quick Action Bar */}
         {!loading && (
           <StickyMobileCTA
+            theme={theme}
             mode={mode}
             shop={activeShop}
             areaTitle={areaTitle}
@@ -746,22 +902,24 @@ function QrLandingExperience() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// TASK 1: SLEEK STICKY GLASSMORPHIC HEADER & LOGO
+// STICKY GLASSMORPHIC HEADER, LOGO & FLOATING THEME TOGGLE
 // ═══════════════════════════════════════════════════════════════════
-function HeaderBar({ scrolled, downloadUrl, onDownload }) {
+function HeaderBar({ scrolled, theme, onToggleTheme, downloadUrl, onDownload }) {
   const [logoError, setLogoError] = useState(false);
+  const isDark = theme === 'dark';
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-2xl border-b ${
-        scrolled
-          ? 'bg-[#09090B]/88 border-white/[0.1] shadow-[0_10px_36px_rgba(0,0,0,0.55)]'
-          : 'bg-[#09090B]/65 border-white/[0.06]'
-      }`}
+      style={{
+        backgroundColor: scrolled ? 'var(--q-surface-glass-scrolled)' : 'var(--q-surface-glass)',
+        borderColor: scrolled ? 'var(--q-border-strong)' : 'var(--q-border)',
+        boxShadow: scrolled ? 'var(--q-header-shadow)' : 'none',
+      }}
+      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-2xl border-b"
     >
-      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#EF233C] via-[#E63946] to-[#B01824] p-1.5 flex items-center justify-center shadow-[0_6px_18px_rgba(230,57,70,0.45)] border border-white/20 shrink-0">
+      <div className="max-w-5xl mx-auto px-3.5 sm:px-4 h-16 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#EF233C] via-[#E63946] to-[#B01824] p-1.5 flex items-center justify-center shadow-[0_6px_18px_rgba(230,57,70,0.38)] border border-white/25 shrink-0">
             {!logoError ? (
               <img
                 src="/quttr-logo.png"
@@ -775,42 +933,118 @@ function HeaderBar({ scrolled, downloadUrl, onDownload }) {
           </div>
           <div className="leading-tight min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-[18px] font-black tracking-[-0.03em] text-white">
-                QUTTR<span className="text-[#FFD700]">.</span>
+              <span
+                className="text-[18px] font-black tracking-[-0.03em]"
+                style={{ color: 'var(--q-text)' }}
+              >
+                QUTTR<span className="text-[#E63946]">.</span>
               </span>
             </div>
-            <span className="text-[10px] font-semibold text-white/55 tracking-[0.14em] uppercase block truncate">
+            <span
+              className="text-[10px] font-semibold tracking-[0.14em] uppercase block truncate"
+              style={{ color: 'var(--q-text-3)' }}
+            >
               Smart Salon Booking
             </span>
           </div>
         </div>
 
-        <motion.a
-          href={downloadUrl}
-          onClick={() => onDownload({ source: 'header' })}
-          target={downloadUrl.startsWith('http') ? '_blank' : undefined}
-          rel={downloadUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-          whileHover={{ scale: 1.04, y: -1 }}
-          whileTap={{ scale: 0.95 }}
-          transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0C9D26] to-[#09801E] hover:from-[#10B52E] hover:to-[#0A8E22] text-white text-xs sm:text-[13px] font-extrabold px-4 py-2 rounded-full shadow-[0_6px_20px_rgba(12,157,38,0.4)] border border-emerald-300/30 transition-all shrink-0"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Get App</span>
-        </motion.a>
+        <div className="flex items-center gap-2 shrink-0">
+          <motion.a
+            href={downloadUrl}
+            onClick={() => onDownload({ source: 'header' })}
+            target={downloadUrl.startsWith('http') ? '_blank' : undefined}
+            rel={downloadUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+            whileHover={{ scale: 1.04, y: -1 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+            style={{
+              background: 'var(--q-cta-yellow-bg)',
+              color: 'var(--q-cta-yellow-text)',
+              boxShadow: 'var(--q-cta-yellow-shadow)',
+            }}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-extrabold px-3.5 sm:px-4 py-2 rounded-full border border-black/10 transition-all shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Get App</span>
+          </motion.a>
+
+          {/* Floating Light / Dark Theme Toggle at Top-Right */}
+          <motion.button
+            type="button"
+            onClick={onToggleTheme}
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            style={{
+              backgroundColor: 'var(--q-surface)',
+              color: 'var(--q-text)',
+              borderColor: 'var(--q-border-strong)',
+              boxShadow: 'var(--q-card-shadow)',
+            }}
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isDark ? (
+                <motion.span
+                  key="sun"
+                  initial={{ rotate: -45, opacity: 0, scale: 0.7 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: 45, opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center justify-center text-[#F8CB46]"
+                >
+                  <Sun className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ rotate: 45, opacity: 0, scale: 0.7 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: -45, opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center justify-center text-[#1A1A1A]"
+                >
+                  <Moon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+        </div>
       </div>
     </header>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// TASK 2: PREMIUM SHOP-SPECIFIC QR VIEW (APPLE / BLINKIT STYLE)
+// SHOP-SPECIFIC QR VIEW (CAROUSEL + LIGHT/DARK APPLE / BLINKIT STYLE)
 // ═══════════════════════════════════════════════════════════════════
+const heroSlideVariants = {
+  enter: (dir) => ({
+    x: dir >= 0 ? '100%' : '-100%',
+    opacity: 0.55,
+    scale: 1.02,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    scale: 1,
+  },
+  exit: (dir) => ({
+    x: dir >= 0 ? '-35%' : '35%',
+    opacity: 0,
+    scale: 0.98,
+  }),
+};
+
 function ShopLandingView({
   shop,
   barbers,
   activation,
   platform,
+  theme = 'light',
   storeLinks,
   onDownload,
   showBack = false,
@@ -818,13 +1052,40 @@ function ShopLandingView({
   onBack,
 }) {
   const images = useMemo(() => getShopImages(shop), [shop]);
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [[activePhotoIdx, slideDirection], setPhotoTuple] = useState([0, 1]);
   const [imgFailed, setImgFailed] = useState(false);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
+  const isLight = theme === 'light';
 
   useEffect(() => {
-    setActivePhotoIdx(0);
+    setPhotoTuple([0, 1]);
     setImgFailed(false);
   }, [shop?._id]);
+
+  const paginatePhoto = useCallback(
+    (nextIdx, dir) => {
+      if (images.length <= 1) return;
+      setImgFailed(false);
+      setPhotoTuple(([curr]) => {
+        const target =
+          typeof nextIdx === 'number'
+            ? ((nextIdx % images.length) + images.length) % images.length
+            : (((curr + dir) % images.length) + images.length) % images.length;
+        const resolvedDir = typeof dir === 'number' ? dir : target >= curr ? 1 : -1;
+        return [target, resolvedDir];
+      });
+    },
+    [images.length]
+  );
+
+  // Smooth auto-sliding carousel when multiple photos exist
+  useEffect(() => {
+    if (images.length <= 1 || imgFailed || isCarouselPaused) return;
+    const timer = window.setInterval(() => {
+      paginatePhoto(undefined, 1);
+    }, 3800);
+    return () => window.clearInterval(timer);
+  }, [images.length, imgFailed, isCarouselPaused, paginatePhoto]);
 
   const waitingCount = getWaitingCount(shop);
   const ratingInfo = getRatingInfo(shop);
@@ -863,129 +1124,219 @@ function ShopLandingView({
       : 'Available on Android & iOS';
 
   return (
-    <section className="max-w-xl mx-auto px-4 pt-1 pb-8 space-y-3">
+    <section className="max-w-xl mx-auto px-4 pt-1 pb-8 space-y-3.5">
       {showBack && (
-        <button
+        <motion.button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] px-3.5 py-2 rounded-full transition-colors"
+          whileHover={{ x: -2 }}
+          whileTap={{ scale: 0.97 }}
+          style={{
+            backgroundColor: 'var(--q-surface)',
+            color: 'var(--q-text)',
+            borderColor: 'var(--q-border-strong)',
+            boxShadow: 'var(--q-card-shadow)',
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-bold border px-3.5 py-2 rounded-full transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
           <span>Back to salons in {areaTitle}</span>
-        </button>
+        </motion.button>
       )}
-      {/* Main Apple-style Showcase Card */}
-      <div className="rounded-[28px] bg-[#121216] border border-white/[0.08] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
-        {/* HERO IMAGE WITH FRAMER-MOTION SCALE + GLASSMORPHIC GRADIENT OVERLAY */}
-        <div className="relative h-[300px] sm:h-[360px] w-full overflow-hidden bg-[#18181D]">
+
+      {/* Main Blinkit/Apple-style Showcase Card */}
+      <div
+        style={{
+          backgroundColor: 'var(--q-surface)',
+          borderColor: 'var(--q-border)',
+          boxShadow: 'var(--q-card-shadow)',
+        }}
+        className="rounded-3xl border overflow-hidden transition-colors duration-300"
+      >
+        {/* HERO AUTO-SLIDING IMAGE CAROUSEL / THEME PLACEHOLDER */}
+        <div
+          onMouseEnter={() => setIsCarouselPaused(true)}
+          onMouseLeave={() => setIsCarouselPaused(false)}
+          onTouchStart={() => setIsCarouselPaused(true)}
+          onTouchEnd={() => setIsCarouselPaused(false)}
+          className="group relative h-[300px] sm:h-[360px] w-full overflow-hidden"
+          style={{ background: 'var(--q-placeholder-bg)' }}
+        >
           {currentHeroPhoto ? (
-            <motion.img
-              key={currentHeroPhoto}
-              src={currentHeroPhoto}
-              alt={shop.name}
-              initial={{ opacity: 0, scale: 1.08 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-              onError={() => {
-                if (activePhotoIdx + 1 < images.length) {
-                  setActivePhotoIdx((idx) => idx + 1);
-                } else {
-                  setImgFailed(true);
-                }
-              }}
-              className="w-full h-full object-cover"
-            />
+            <AnimatePresence initial={false} custom={slideDirection} mode="popLayout">
+              <motion.img
+                key={`${shop._id}-${activePhotoIdx}-${currentHeroPhoto}`}
+                custom={slideDirection}
+                variants={heroSlideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{
+                  x: { type: 'spring', stiffness: 310, damping: 32 },
+                  opacity: { duration: 0.28 },
+                  scale: { duration: 0.45 },
+                }}
+                drag={images.length > 1 ? 'x' : false}
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.18}
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -45 || info.velocity.x < -300) {
+                    paginatePhoto(undefined, 1);
+                  } else if (info.offset.x > 45 || info.velocity.x > 300) {
+                    paginatePhoto(undefined, -1);
+                  }
+                }}
+                src={currentHeroPhoto}
+                alt={`${shop.name} photo ${activePhotoIdx + 1}`}
+                onError={() => {
+                  if (activePhotoIdx + 1 < images.length) {
+                    paginatePhoto(activePhotoIdx + 1, 1);
+                  } else {
+                    setImgFailed(true);
+                  }
+                }}
+                className="absolute inset-0 w-full h-full object-cover cursor-grab active:cursor-grabbing select-none"
+                draggable={false}
+              />
+            </AnimatePresence>
           ) : (
             <motion.div
-              initial={{ opacity: 0, scale: 1.06 }}
+              initial={{ opacity: 0, scale: 1.04 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1917] via-[#131318] to-[#0D0D12] relative"
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full h-full flex flex-col items-center justify-center relative px-6 text-center"
+              style={{ background: 'var(--q-placeholder-bg)' }}
             >
-              <div className="w-20 h-20 rounded-3xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center mb-3 backdrop-blur-md">
-                <Scissors className="w-9 h-9 text-[#FFD700]" />
+              <div
+                style={{
+                  backgroundColor: isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.06)',
+                  borderColor: 'var(--q-border-strong)',
+                  boxShadow: 'var(--q-card-shadow)',
+                }}
+                className="w-20 h-20 rounded-3xl border flex items-center justify-center mb-3 backdrop-blur-md"
+              >
+                <Scissors
+                  className="w-9 h-9"
+                  style={{ color: isLight ? '#0C831F' : '#F8CB46' }}
+                />
               </div>
-              <span className="text-xs font-semibold tracking-widest uppercase text-white/45">
+              <span
+                className="text-xs font-extrabold tracking-[0.14em] uppercase"
+                style={{ color: 'var(--q-text-2)' }}
+              >
                 {shop.name}
+              </span>
+              <span
+                className="text-[11px] font-medium mt-1"
+                style={{ color: 'var(--q-text-3)' }}
+              >
+                Verified QUTTR Salon Partner
               </span>
             </motion.div>
           )}
 
-          {/* Glassmorphic gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121216] via-[#121216]/45 to-black/30 pointer-events-none" />
+          {/* Crisp gradient scrim only over active photo so dots & queue badge remain clear */}
+          {currentHeroPhoto && (
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25 pointer-events-none" />
+          )}
 
-          {/* Top Floating Pills: Verified & Photo Switcher */}
-          <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-xl border border-white/15 text-[11px] font-semibold text-white/95">
+          {/* Subtle Left/Right Navigation Arrows on Multi-Photo Hover (Desktop) */}
+          {images.length > 1 && currentHeroPhoto && (
+            <>
+              <button
+                type="button"
+                onClick={() => paginatePhoto(undefined, -1)}
+                aria-label="Previous salon photo"
+                className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white items-center justify-center backdrop-blur-md border border-white/20 cursor-pointer z-10"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => paginatePhoto(undefined, 1)}
+                aria-label="Next salon photo"
+                className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white items-center justify-center backdrop-blur-md border border-white/20 cursor-pointer z-10"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </>
+          )}
+
+          {/* Top Floating Pills: Verified & Rating */}
+          <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-[11px] font-semibold text-white">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>{shop.isVerified ? 'QUTTR Verified Salon' : 'QUTTR Partner'}</span>
             </div>
 
             {ratingInfo.hasReviews ? (
-              <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-[#FFD700]/30 text-xs font-bold text-[#FFD700]">
-                <Star className="w-3.5 h-3.5 fill-[#FFD700] text-[#FFD700]" />
+              <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/60 backdrop-blur-xl border border-[#F8CB46]/35 text-xs font-bold text-[#F8CB46]">
+                <Star className="w-3.5 h-3.5 fill-[#F8CB46] text-[#F8CB46]" />
                 <span>{ratingInfo.average}</span>
-                <span className="text-white/60 font-medium text-[11px]">
+                <span className="text-white/75 font-medium text-[11px]">
                   ({ratingInfo.count})
                 </span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-[11px] font-semibold text-white/85">
-                <Sparkles className="w-3 h-3 text-[#FFD700]" />
+              <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/60 backdrop-blur-xl border border-white/15 text-[11px] font-semibold text-white">
+                <Sparkles className="w-3 h-3 text-[#F8CB46]" />
                 <span>Featured</span>
               </div>
             )}
           </div>
-
-          {/* Multi-photo indicator dots */}
-          {images.length > 1 && (
-            <div className="absolute bottom-4 right-4 flex items-center gap-1.5 bg-black/45 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/10">
-              {images.slice(0, 5).map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setImgFailed(false);
-                    setActivePhotoIdx(idx);
-                  }}
-                  aria-label={`View photo ${idx + 1}`}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === activePhotoIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
 
           {/* LIVE QUEUE BADGE ON HERO BOTTOM-LEFT */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute bottom-4 left-4"
+            className={`absolute left-4 z-10 ${images.length > 1 ? 'bottom-11' : 'bottom-4'}`}
           >
             {waitingCount === 0 ? (
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#072613]/90 backdrop-blur-xl border border-emerald-400/45 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#073B19]/92 backdrop-blur-xl border border-emerald-400/50 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-85" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
                 </span>
-                <span className="text-xs sm:text-[13px] font-bold text-emerald-100 tracking-tight">
+                <span className="text-xs sm:text-[13px] font-bold text-emerald-50 tracking-tight">
                   No Wait Right Now!
                 </span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#271805]/90 backdrop-blur-xl border border-amber-400/45 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#2E1B05]/92 backdrop-blur-xl border border-amber-400/50 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-85" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400" />
                 </span>
-                <span className="text-xs sm:text-[13px] font-bold text-amber-100 tracking-tight">
+                <span className="text-xs sm:text-[13px] font-bold text-amber-50 tracking-tight">
                   Live: {waitingCount} {waitingCount === 1 ? 'person' : 'people'} ahead
                 </span>
               </div>
             )}
           </motion.div>
+
+          {/* Clean Minimal Carousel Dot Indicators at Bottom Center */}
+          {images.length > 1 && (
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 bg-black/45 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/15">
+              {images.map((_, idx) => {
+                const isActive = idx === activePhotoIdx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => paginatePhoto(idx)}
+                    aria-label={`View photo ${idx + 1}`}
+                    aria-current={isActive ? 'true' : 'false'}
+                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? 'w-5 bg-[#F8CB46]'
+                        : 'w-1.5 bg-white/50 hover:bg-white/80'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* CONTENT BODY */}
@@ -995,38 +1346,77 @@ function ShopLandingView({
           transition={{ delay: 0.15, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="p-5 sm:p-7 space-y-5"
         >
-          {/* Apple-Style Shop Name + Metadata */}
+          {/* Shop Name + Metadata */}
           <div className="space-y-3">
-            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-[1.12] text-white">
+            <h1
+              className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] leading-[1.12]"
+              style={{ color: 'var(--q-text)' }}
+            >
               {shop.name}
             </h1>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               {/* Barber Name */}
-              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-                <div className="w-8 h-8 rounded-lg bg-[#FFD700]/15 flex items-center justify-center shrink-0">
-                  <Scissors className="w-4 h-4 text-[#FFD700]" />
+              <div
+                style={{
+                  backgroundColor: 'var(--q-surface-soft)',
+                  borderColor: 'var(--q-border)',
+                }}
+                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border"
+              >
+                <div
+                  style={{ backgroundColor: 'var(--q-accent-amber-soft)' }}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                >
+                  <Scissors
+                    className="w-4 h-4"
+                    style={{ color: isLight ? '#B45309' : '#F8CB46' }}
+                  />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                  <p
+                    className="text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: 'var(--q-text-3)' }}
+                  >
                     Barber / Stylist
                   </p>
-                  <p className="text-sm font-semibold text-white truncate">
+                  <p
+                    className="text-sm font-bold truncate"
+                    style={{ color: 'var(--q-text)' }}
+                  >
                     {barberDisplayName}
                   </p>
                 </div>
               </div>
 
               {/* Location */}
-              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
-                  <MapPin className="w-4 h-4 text-emerald-400" />
+              <div
+                style={{
+                  backgroundColor: 'var(--q-surface-soft)',
+                  borderColor: 'var(--q-border)',
+                }}
+                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border"
+              >
+                <div
+                  style={{ backgroundColor: 'var(--q-accent-green-soft)' }}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                >
+                  <MapPin
+                    className="w-4 h-4"
+                    style={{ color: 'var(--q-accent-green-text)' }}
+                  />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                  <p
+                    className="text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: 'var(--q-text-3)' }}
+                  >
                     Location
                   </p>
-                  <p className="text-sm font-semibold text-white truncate">
+                  <p
+                    className="text-sm font-bold truncate"
+                    style={{ color: 'var(--q-text)' }}
+                  >
                     {locationLabel}
                   </p>
                 </div>
@@ -1034,15 +1424,29 @@ function ShopLandingView({
             </div>
 
             {/* Secondary Live Stats Row */}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-white/75 pt-0.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04]">
-                <Clock className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="flex flex-wrap items-center gap-2 text-xs pt-0.5">
+              <span
+                style={{
+                  backgroundColor: 'var(--q-surface-soft)',
+                  color: 'var(--q-text-2)',
+                  borderColor: 'var(--q-border)',
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-semibold"
+              >
+                <Clock className="w-3.5 h-3.5" style={{ color: 'var(--q-accent-green-text)' }} />
                 {estWaitMinutes > 0
                   ? `Est. wait ~${estWaitMinutes} mins`
                   : 'No waiting · Immediate chair'}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04]">
-                <Star className="w-3.5 h-3.5 fill-[#FFD700] text-[#FFD700]" />
+              <span
+                style={{
+                  backgroundColor: 'var(--q-surface-soft)',
+                  color: 'var(--q-text-2)',
+                  borderColor: 'var(--q-border)',
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-semibold"
+              >
+                <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                 {ratingInfo.hasReviews
                   ? `${ratingInfo.average} (${ratingInfo.count} ${
                       ratingInfo.count === 1 ? 'review' : 'reviews'
@@ -1052,14 +1456,20 @@ function ShopLandingView({
             </div>
           </div>
 
-          {/* Real Services Menu Preview (when shop has services) */}
+          {/* Real Services Menu Preview */}
           {approvedServices.length > 0 && (
             <div className="space-y-2.5 pt-1">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
+                <p
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--q-text-3)' }}
+                >
                   Popular Services
                 </p>
-                <span className="text-[11px] font-medium text-emerald-400">
+                <span
+                  className="text-[11px] font-bold"
+                  style={{ color: 'var(--q-accent-green-text)' }}
+                >
                   Book in 15 sec on app
                 </span>
               </div>
@@ -1067,12 +1477,22 @@ function ShopLandingView({
                 {approvedServices.map((svc, idx) => (
                   <div
                     key={svc._id || idx}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]"
+                    style={{
+                      backgroundColor: 'var(--q-surface-soft)',
+                      borderColor: 'var(--q-border)',
+                    }}
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border"
                   >
-                    <span className="text-xs sm:text-[13px] font-semibold text-white/90 truncate capitalize">
+                    <span
+                      className="text-xs sm:text-[13px] font-semibold truncate capitalize"
+                      style={{ color: 'var(--q-text)' }}
+                    >
                       {svc.name}
                     </span>
-                    <span className="text-xs sm:text-[13px] font-bold text-[#FFD700] shrink-0">
+                    <span
+                      className="text-xs sm:text-[13px] font-extrabold shrink-0"
+                      style={{ color: isLight ? '#0C831F' : '#F8CB46' }}
+                    >
                       ₹{svc.price}
                     </span>
                   </div>
@@ -1083,12 +1503,23 @@ function ShopLandingView({
 
           {/* BLINKIT-STYLE PRIMARY DOWNLOAD CTA WITH SPRING ANIMATION */}
           <div className="pt-2 space-y-3">
-            <div className="flex items-center justify-between text-[11px] text-white/55 px-1">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="flex items-center justify-between text-[11px] px-1">
+              <span
+                className="inline-flex items-center gap-1.5 font-semibold"
+                style={{ color: 'var(--q-text-2)' }}
+              >
+                <Smartphone
+                  className="w-3.5 h-3.5"
+                  style={{ color: 'var(--q-accent-green-text)' }}
+                />
                 {detectedLabel}
               </span>
-              <span className="font-semibold text-white/75">Free Download</span>
+              <span
+                className="font-bold"
+                style={{ color: 'var(--q-text)' }}
+              >
+                Free Download
+              </span>
             </div>
 
             <motion.a
@@ -1096,30 +1527,35 @@ function ShopLandingView({
               onClick={() => onDownload({ shopId: shop._id, shopName: shop.name })}
               target={storeLinks.customerPrimary.startsWith('http') ? '_blank' : undefined}
               rel={storeLinks.customerPrimary.startsWith('http') ? 'noopener noreferrer' : undefined}
-              whileHover={{ scale: 1.02, y: -2 }}
+              whileHover={{ scale: 1.025, y: -2 }}
               whileTap={{ scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-              className="group relative flex items-center justify-between w-full px-5 py-4 rounded-2xl bg-gradient-to-r from-[#0A8720] via-[#0B9824] to-[#08771C] text-white shadow-[0_14px_34px_-6px_rgba(11,152,36,0.55)] border border-emerald-300/25 overflow-hidden"
+              style={{
+                background: 'var(--q-cta-green-bg)',
+                boxShadow: 'var(--q-cta-green-shadow)',
+              }}
+              className="group relative flex items-center justify-between w-full px-5 py-4 rounded-2xl text-white border border-emerald-300/25 overflow-hidden"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                  <Download className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 rounded-xl bg-[#F8CB46] text-[#1A1A1A] flex items-center justify-center shrink-0 shadow-sm">
+                  <Download className="w-5 h-5" />
                 </div>
                 <div className="text-left">
-                  <span className="block text-[16px] sm:text-[17px] font-extrabold tracking-tight leading-tight">
+                  <span className="block text-[16px] sm:text-[17px] font-extrabold tracking-tight leading-tight text-white">
                     Download QUTTR App
                   </span>
-                  <span className="block text-[11px] sm:text-xs font-medium text-emerald-100/90 mt-0.5">
+                  <span className="block text-[11px] sm:text-xs font-semibold text-emerald-50/95 mt-0.5">
                     Join {shop.name.slice(0, 22)}
                     {shop.name.length > 22 ? '…' : ''} live queue now
                   </span>
                 </div>
               </div>
-              <ArrowUpRight className="w-5 h-5 text-white/90 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+              <ArrowUpRight className="w-5 h-5 text-white/95 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
             </motion.a>
 
             {/* Official Store Badges */}
             <StoreBadgesRow
+              theme={theme}
               platform={platform}
               playUrl={platform === 'android' ? storeLinks.customerPrimary : storeLinks.playWeb}
               iosUrl={storeLinks.appStore}
@@ -1138,11 +1574,23 @@ function ShopLandingView({
         ].map((item, idx) => (
           <div
             key={idx}
-            className="p-3 rounded-2xl bg-[#121216] border border-white/[0.06] text-center"
+            style={{
+              backgroundColor: 'var(--q-surface)',
+              borderColor: 'var(--q-border)',
+              boxShadow: 'var(--q-card-shadow)',
+            }}
+            className="p-3 rounded-2xl border text-center transition-colors duration-300"
           >
-            <item.icon className="w-4 h-4 text-emerald-400 mx-auto mb-1.5" />
-            <p className="text-xs font-bold text-white">{item.title}</p>
-            <p className="text-[10px] text-white/50 mt-0.5">{item.sub}</p>
+            <item.icon
+              className="w-4 h-4 mx-auto mb-1.5"
+              style={{ color: 'var(--q-accent-green-text)' }}
+            />
+            <p className="text-xs font-bold" style={{ color: 'var(--q-text)' }}>
+              {item.title}
+            </p>
+            <p className="text-[10px] mt-0.5 font-medium" style={{ color: 'var(--q-text-3)' }}>
+              {item.sub}
+            </p>
           </div>
         ))}
       </div>
@@ -1180,11 +1628,13 @@ function AreaLandingView({
   shops,
   exactCount,
   platform,
+  theme = 'light',
   storeLinks,
   onDownload,
   onViewShop,
 }) {
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'short_wait' | 'top_rated'
+  const isLight = theme === 'light';
 
   const filteredShops = useMemo(() => {
     const list = [...shops];
@@ -1213,19 +1663,31 @@ function AreaLandingView({
 
   return (
     <section className="max-w-5xl mx-auto px-4 pt-2 pb-10 space-y-6">
-      {/* Apple-Style Hero Copywriting + Feature Pills + iOS Segmented Controls */}
+      {/* Apple / Blinkit Hero Copywriting + Feature Pills + iOS Segmented Controls */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="rounded-[28px] bg-gradient-to-br from-[#14141A] via-[#101015] to-[#0B0B0F] border border-white/[0.08] p-5 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        style={{
+          backgroundColor: 'var(--q-surface)',
+          borderColor: 'var(--q-border)',
+          boxShadow: 'var(--q-card-shadow)',
+        }}
+        className="rounded-3xl border p-5 sm:p-8 transition-colors duration-300"
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold">
+            <div
+              style={{
+                backgroundColor: 'var(--q-accent-green-soft)',
+                borderColor: 'var(--q-accent-green-border)',
+                color: 'var(--q-accent-green-text)',
+              }}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold"
+            >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
               <span>
                 {exactCount > 0
@@ -1234,12 +1696,23 @@ function AreaLandingView({
               </span>
             </div>
 
-            <h1 className="text-[30px] sm:text-[44px] md:text-[52px] font-extrabold tracking-[-0.03em] leading-[1.06] text-white">
+            <h1
+              className="text-[30px] sm:text-[44px] md:text-[52px] font-extrabold tracking-[-0.03em] leading-[1.06]"
+              style={{ color: 'var(--q-text)' }}
+            >
               Skip the Wait.{' '}
-              <span className="text-[#FFD700] block sm:inline">Get a Haircut.</span>
+              <span
+                className="block sm:inline"
+                style={{ color: isLight ? '#0C831F' : '#F8CB46' }}
+              >
+                Get a Haircut.
+              </span>
             </h1>
 
-            <p className="text-sm sm:text-[16px] text-white/75 max-w-2xl leading-relaxed font-medium">
+            <p
+              className="text-sm sm:text-[16px] max-w-2xl leading-relaxed font-medium"
+              style={{ color: 'var(--q-text-2)' }}
+            >
               QUTTR is India&apos;s smartest salon booking app. Track live queues, get
               instant AI booking confirmation, and walk in exactly when it&apos;s your turn.
             </p>
@@ -1257,7 +1730,12 @@ function AreaLandingView({
                     ease: [0.16, 1, 0.3, 1],
                   }}
                   whileHover={{ y: -2, scale: 1.03 }}
-                  className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-white/90 shadow-[0_4px_12px_rgba(0,0,0,0.25)] backdrop-blur-md"
+                  style={{
+                    backgroundColor: 'var(--q-surface-soft)',
+                    borderColor: 'var(--q-border-strong)',
+                    color: 'var(--q-text)',
+                  }}
+                  className="inline-flex items-center px-3 py-1.5 rounded-full border text-xs font-bold shadow-sm backdrop-blur-md"
                 >
                   {pill}
                 </motion.span>
@@ -1271,27 +1749,41 @@ function AreaLandingView({
               onClick={() => onDownload({ area: areaTitle })}
               target={storeLinks.customerPrimary.startsWith('http') ? '_blank' : undefined}
               rel={storeLinks.customerPrimary.startsWith('http') ? 'noopener noreferrer' : undefined}
-              whileHover={{ scale: 1.02, y: -1 }}
+              whileHover={{ scale: 1.025, y: -2 }}
               whileTap={{ scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#0A8720] to-[#0C9D26] text-white font-extrabold text-sm sm:text-base shadow-[0_12px_30px_rgba(12,157,38,0.45)] border border-emerald-300/25 w-full md:w-auto"
+              style={{
+                background: 'var(--q-cta-green-bg)',
+                boxShadow: 'var(--q-cta-green-shadow)',
+              }}
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl text-white font-extrabold text-sm sm:text-base border border-emerald-300/25 w-full md:w-auto"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 text-[#F8CB46]" />
               <span>Download QUTTR App</span>
             </motion.a>
           </div>
         </div>
 
         {/* Store Badges + Modern iOS Segmented Controls */}
-        <div className="mt-6 pt-5 border-t border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div
+          style={{ borderColor: 'var(--q-border)' }}
+          className="mt-6 pt-5 border-t flex flex-col md:flex-row md:items-center justify-between gap-4"
+        >
           <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-white/50 shrink-0">
+            <span
+              className="inline-flex items-center gap-1 text-xs font-medium shrink-0"
+              style={{ color: 'var(--q-text-3)' }}
+            >
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </span>
             <div
               role="tablist"
               aria-label="Sort salons"
-              className="inline-flex items-center p-1 rounded-2xl bg-white/[0.06] border border-white/[0.09] backdrop-blur-xl"
+              style={{
+                backgroundColor: 'var(--q-track-bg)',
+                borderColor: 'var(--q-border)',
+              }}
+              className="inline-flex items-center p-1 rounded-2xl border backdrop-blur-xl"
             >
               {sortOptions.map((chip) => {
                 const active = filterMode === chip.id;
@@ -1302,15 +1794,17 @@ function AreaLandingView({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilterMode(chip.id)}
-                    className={`relative px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
-                      active ? 'text-[#09090B]' : 'text-white/70 hover:text-white'
-                    }`}
+                    style={{
+                      color: active ? 'var(--q-pill-active-text)' : 'var(--q-text-2)',
+                    }}
+                    className="relative px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer"
                   >
                     {active && (
                       <motion.span
                         layoutId="ios-sort-pill"
                         transition={{ type: 'spring', stiffness: 480, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-white shadow-[0_2px_10px_rgba(0,0,0,0.28)]"
+                        style={{ backgroundColor: 'var(--q-pill-active-bg)' }}
+                        className="absolute inset-0 rounded-xl shadow-[0_2px_10px_rgba(15,23,42,0.14)]"
                       />
                     )}
                     <span className="relative z-10">{chip.label}</span>
@@ -1322,6 +1816,7 @@ function AreaLandingView({
 
           <StoreBadgesRow
             compact
+            theme={theme}
             platform={platform}
             playUrl={platform === 'android' ? storeLinks.customerPrimary : storeLinks.playWeb}
             iosUrl={storeLinks.appStore}
@@ -1331,11 +1826,22 @@ function AreaLandingView({
       </motion.div>
 
       {exactCount === 0 && shops.length > 0 && (
-        <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-white/65">
-          <MapPin className="w-3.5 h-3.5 text-[#FFD700] shrink-0" />
+        <div
+          style={{
+            backgroundColor: 'var(--q-surface)',
+            borderColor: 'var(--q-border)',
+            color: 'var(--q-text-2)',
+            boxShadow: 'var(--q-card-shadow)',
+          }}
+          className="flex items-center gap-2 px-4 py-3 rounded-2xl border text-xs font-medium"
+        >
+          <MapPin
+            className="w-3.5 h-3.5 shrink-0"
+            style={{ color: isLight ? '#B45309' : '#F8CB46' }}
+          />
           <span>
             Showing top verified QUTTR salons across nearby hubs near{' '}
-            <strong className="text-white">{areaTitle}</strong>.
+            <strong style={{ color: 'var(--q-text)' }}>{areaTitle}</strong>.
           </span>
         </div>
       )}
@@ -1353,6 +1859,7 @@ function AreaLandingView({
             <AreaShopCard
               key={shop._id}
               shop={shop}
+              theme={theme}
               storeLinks={storeLinks}
               onViewShop={() => onViewShop(shop)}
               onBookNow={() => onDownload({ shopId: shop._id, shopName: shop.name })}
@@ -1360,12 +1867,22 @@ function AreaLandingView({
           ))}
         </motion.div>
       ) : (
-        <div className="p-10 rounded-3xl bg-[#121216] border border-white/[0.07] text-center space-y-4">
-          <Scissors className="w-10 h-10 text-[#FFD700] mx-auto" />
-          <h2 className="text-lg font-bold text-white">
+        <div
+          style={{
+            backgroundColor: 'var(--q-surface)',
+            borderColor: 'var(--q-border)',
+            boxShadow: 'var(--q-card-shadow)',
+          }}
+          className="p-10 rounded-3xl border text-center space-y-4"
+        >
+          <Scissors
+            className="w-10 h-10 mx-auto"
+            style={{ color: isLight ? '#0C831F' : '#F8CB46' }}
+          />
+          <h2 className="text-lg font-bold" style={{ color: 'var(--q-text)' }}>
             Salons opening soon in {areaTitle}
           </h2>
-          <p className="text-sm text-white/60 max-w-md mx-auto">
+          <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--q-text-2)' }}>
             Download QUTTR App to discover nearby barbers and book without waiting in line.
           </p>
         </div>
@@ -1374,7 +1891,7 @@ function AreaLandingView({
   );
 }
 
-function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
+function AreaShopCard({ shop, theme = 'light', storeLinks, onViewShop, onBookNow }) {
   const images = getShopImages(shop);
   const [imgErr, setImgErr] = useState(false);
   const heroImg = !imgErr ? images[0] : null;
@@ -1382,18 +1899,25 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
   const ratingInfo = getRatingInfo(shop);
   const startPrice = getStartingPrice(shop);
   const areaLabel = formatShopLocation(shop, null);
+  const isLight = theme === 'light';
 
   return (
     <motion.article
       variants={cardItemVariants}
-      whileHover={{ y: -5, boxShadow: '0 22px 44px -12px rgba(0, 0, 0, 0.7)' }}
-      className="group rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/[0.16] overflow-hidden flex flex-col transition-colors"
+      whileHover={{ y: -5, boxShadow: 'var(--q-card-shadow-hover)' }}
+      style={{
+        backgroundColor: 'var(--q-surface)',
+        borderColor: 'var(--q-border)',
+        boxShadow: 'var(--q-card-shadow)',
+      }}
+      className="group rounded-3xl border overflow-hidden flex flex-col transition-all duration-300"
     >
       {/* Card Photo */}
       <button
         type="button"
         onClick={onViewShop}
-        className="relative aspect-[16/10] w-full overflow-hidden bg-[#18181D] text-left focus:outline-none"
+        style={{ background: 'var(--q-placeholder-bg)' }}
+        className="relative aspect-[16/10] w-full overflow-hidden text-left focus:outline-none cursor-pointer"
       >
         {heroImg ? (
           <img
@@ -1404,19 +1928,30 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.08]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1A181D] to-[#101014] transition-transform duration-500 ease-out group-hover:scale-[1.04]">
-            <Scissors className="w-8 h-8 text-[#FFD700]/80 mb-1.5" />
-            <span className="text-[11px] font-semibold text-white/45 px-4 text-center line-clamp-1">
+          <div
+            style={{ background: 'var(--q-placeholder-bg)' }}
+            className="w-full h-full flex flex-col items-center justify-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          >
+            <Scissors
+              className="w-8 h-8 mb-1.5"
+              style={{ color: isLight ? '#0C831F' : '#F8CB46' }}
+            />
+            <span
+              className="text-[11px] font-bold px-4 text-center line-clamp-1"
+              style={{ color: 'var(--q-text-2)' }}
+            >
               {shop.name}
             </span>
           </div>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 pointer-events-none" />
+        {heroImg && (
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25 pointer-events-none" />
+        )}
 
         {/* Live queue overlay badge: Green "No Wait Right Now!" vs Amber "X people ahead" */}
         {waitingCount === 0 ? (
-          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#062814]/85 backdrop-blur-md border border-emerald-400/50 text-[11px] font-bold text-emerald-100 shadow-[0_4px_12px_rgba(0,0,0,0.35)]">
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#073B19]/90 backdrop-blur-md border border-emerald-400/50 text-[11px] font-bold text-emerald-50 shadow-[0_4px_12px_rgba(0,0,0,0.28)]">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-85" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
@@ -1424,7 +1959,7 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
             <span>No Wait Right Now!</span>
           </div>
         ) : (
-          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#271805]/85 backdrop-blur-md border border-amber-400/50 text-[11px] font-bold text-amber-100 shadow-[0_4px_12px_rgba(0,0,0,0.35)]">
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2E1B05]/90 backdrop-blur-md border border-amber-400/50 text-[11px] font-bold text-amber-50 shadow-[0_4px_12px_rgba(0,0,0,0.28)]">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-85" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
@@ -1437,7 +1972,7 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
 
         {/* Rating badge */}
         <div className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white">
-          <Star className="w-3 h-3 fill-[#FFD700] text-[#FFD700]" />
+          <Star className="w-3 h-3 fill-[#F8CB46] text-[#F8CB46]" />
           <span>{ratingInfo.hasReviews ? ratingInfo.average : 'New'}</span>
         </div>
       </button>
@@ -1448,20 +1983,32 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
           <button
             type="button"
             onClick={onViewShop}
-            className="text-left w-full focus:outline-none"
+            className="text-left w-full focus:outline-none cursor-pointer"
           >
-            <h3 className="text-[17px] font-bold tracking-tight text-white group-hover:text-[#FFD700] transition-colors line-clamp-1">
+            <h3
+              className="text-[17px] font-extrabold tracking-tight transition-colors line-clamp-1"
+              style={{ color: 'var(--q-text)' }}
+            >
               {shop.name}
             </h3>
           </button>
 
-          <div className="flex items-center justify-between text-xs text-white/60 gap-2">
+          <div
+            className="flex items-center justify-between text-xs gap-2 font-medium"
+            style={{ color: 'var(--q-text-2)' }}
+          >
             <span className="inline-flex items-center gap-1 truncate">
-              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <MapPin
+                className="w-3.5 h-3.5 shrink-0"
+                style={{ color: 'var(--q-accent-green-text)' }}
+              />
               <span className="truncate">{areaLabel}</span>
             </span>
             {startPrice && (
-              <span className="font-semibold text-white/85 shrink-0">
+              <span
+                className="font-extrabold shrink-0"
+                style={{ color: 'var(--q-accent-green-text)' }}
+              >
                 From ₹{startPrice}
               </span>
             )}
@@ -1473,7 +2020,12 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
           <button
             type="button"
             onClick={onViewShop}
-            className="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs font-bold text-white transition-colors"
+            style={{
+              backgroundColor: 'var(--q-surface-soft)',
+              borderColor: 'var(--q-border-strong)',
+              color: 'var(--q-text)',
+            }}
+            className="px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer"
           >
             View
           </button>
@@ -1483,8 +2035,14 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
             onClick={onBookNow}
             target={storeLinks.customerPrimary.startsWith('http') ? '_blank' : undefined}
             rel={storeLinks.customerPrimary.startsWith('http') ? 'noopener noreferrer' : undefined}
+            whileHover={{ scale: 1.03, y: -1 }}
             whileTap={{ scale: 0.96 }}
-            className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-[#0A8720] hover:bg-[#0C9D26] text-xs font-bold text-white shadow-[0_6px_16px_rgba(12,131,31,0.3)] transition-colors"
+            transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+            style={{
+              background: 'var(--q-cta-green-bg)',
+              boxShadow: 'var(--q-cta-green-shadow)',
+            }}
+            className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl text-xs font-bold text-white transition-all"
           >
             <span>Book Now</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1498,7 +2056,9 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
 // ═══════════════════════════════════════════════════════════════════
 // UX POLISH: OFFICIAL GOOGLE PLAY & APPLE APP STORE BADGES
 // ═══════════════════════════════════════════════════════════════════
-function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false }) {
+function StoreBadgesRow({ theme = 'light', platform, playUrl, iosUrl, onDownload, compact = false }) {
+  const isLight = theme === 'light';
+
   return (
     <div
       className={`flex items-center gap-2.5 ${
@@ -1511,13 +2071,15 @@ function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false
         onClick={() => onDownload({ store: 'google_play' })}
         target={playUrl.startsWith('http') ? '_blank' : undefined}
         rel={playUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-        whileHover={{ y: -2 }}
+        whileHover={{ y: -2, scale: 1.02 }}
         whileTap={{ scale: 0.97 }}
-        className={`flex items-center gap-2.5 bg-black hover:bg-zinc-900 border rounded-xl transition-all ${
+        className={`flex items-center gap-2.5 bg-[#111318] hover:bg-[#1C2029] border rounded-xl transition-all ${
           compact ? 'px-3 py-1.5' : 'flex-1 justify-center px-3.5 py-2.5'
         } ${
           platform === 'android'
-            ? 'border-emerald-400/60 ring-1 ring-emerald-400/30'
+            ? 'border-emerald-500/70 ring-1 ring-emerald-500/30'
+            : isLight
+            ? 'border-black/15 shadow-[0_6px_16px_rgba(15,23,42,0.12)]'
             : 'border-white/20'
         }`}
       >
@@ -1528,7 +2090,7 @@ function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false
           <path fill="#FF3A44" d="M354 256l-72-72L99 8c-4 2-8 5-10 9l188 239 77 0z" />
         </svg>
         <div className="text-left leading-none">
-          <span className="block text-[9px] font-medium uppercase tracking-wider text-white/70">
+          <span className="block text-[9px] font-medium uppercase tracking-wider text-white/75">
             GET IT ON
           </span>
           <span className="block text-[13px] font-bold text-white mt-0.5">
@@ -1543,13 +2105,15 @@ function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false
         onClick={() => onDownload({ store: 'apple_app_store' })}
         target="_blank"
         rel="noopener noreferrer"
-        whileHover={{ y: -2 }}
+        whileHover={{ y: -2, scale: 1.02 }}
         whileTap={{ scale: 0.97 }}
-        className={`flex items-center gap-2.5 bg-black hover:bg-zinc-900 border rounded-xl transition-all ${
+        className={`flex items-center gap-2.5 bg-[#111318] hover:bg-[#1C2029] border rounded-xl transition-all ${
           compact ? 'px-3 py-1.5' : 'flex-1 justify-center px-3.5 py-2.5'
         } ${
           platform === 'ios'
-            ? 'border-emerald-400/60 ring-1 ring-emerald-400/30'
+            ? 'border-emerald-500/70 ring-1 ring-emerald-500/30'
+            : isLight
+            ? 'border-black/15 shadow-[0_6px_16px_rgba(15,23,42,0.12)]'
             : 'border-white/20'
         }`}
       >
@@ -1557,7 +2121,7 @@ function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false
           <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
         </svg>
         <div className="text-left leading-none">
-          <span className="block text-[9px] font-medium text-white/70">
+          <span className="block text-[9px] font-medium text-white/75">
             Download on the
           </span>
           <span className="block text-[13px] font-bold text-white mt-0.5">
@@ -1570,31 +2134,34 @@ function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// SHIMMERING SKELETON LOADERS
+// THEME-AWARE SHIMMERING SKELETON LOADERS
 // ═══════════════════════════════════════════════════════════════════
 function PageSkeleton({ mode = 'shop' }) {
+  const cardStyle = {
+    backgroundColor: 'var(--q-surface)',
+    borderColor: 'var(--q-border)',
+    boxShadow: 'var(--q-card-shadow)',
+  };
+
   if (mode === 'area') {
     return (
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-12 space-y-6">
-        <div className="rounded-[28px] bg-[#121216] border border-white/[0.06] p-6 sm:p-8 space-y-4">
-          <div className="skeleton h-6 w-44 rounded-full" />
-          <div className="skeleton h-10 w-3/4 rounded-xl" />
-          <div className="skeleton h-4 w-2/3 rounded-lg" />
-          <div className="skeleton h-12 w-56 rounded-2xl mt-2" />
+        <div style={cardStyle} className="rounded-3xl border p-6 sm:p-8 space-y-4">
+          <div className="quttr-skeleton h-6 w-44 rounded-full" />
+          <div className="quttr-skeleton h-10 w-3/4 rounded-xl" />
+          <div className="quttr-skeleton h-4 w-2/3 rounded-lg" />
+          <div className="quttr-skeleton h-12 w-56 rounded-2xl mt-2" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {[...Array(6)].map((_, i) => (
-            <div
-              key={i}
-              className="rounded-2xl bg-[#121216] border border-white/[0.06] overflow-hidden"
-            >
-              <div className="skeleton aspect-[16/10] w-full rounded-none" />
+            <div key={i} style={cardStyle} className="rounded-3xl border overflow-hidden">
+              <div className="quttr-skeleton aspect-[16/10] w-full" />
               <div className="p-4 space-y-3">
-                <div className="skeleton h-5 w-3/4 rounded-lg" />
-                <div className="skeleton h-3.5 w-1/2 rounded-lg" />
+                <div className="quttr-skeleton h-5 w-3/4 rounded-lg" />
+                <div className="quttr-skeleton h-3.5 w-1/2 rounded-lg" />
                 <div className="grid grid-cols-2 gap-2.5 pt-2">
-                  <div className="skeleton h-9 rounded-xl" />
-                  <div className="skeleton h-9 rounded-xl" />
+                  <div className="quttr-skeleton h-9 rounded-xl" />
+                  <div className="quttr-skeleton h-9 rounded-xl" />
                 </div>
               </div>
             </div>
@@ -1606,19 +2173,19 @@ function PageSkeleton({ mode = 'shop' }) {
 
   return (
     <div className="max-w-xl mx-auto px-4 pt-3 pb-12 space-y-4">
-      <div className="rounded-[28px] bg-[#121216] border border-white/[0.06] overflow-hidden">
-        <div className="skeleton h-[300px] sm:h-[360px] w-full rounded-none" />
+      <div style={cardStyle} className="rounded-3xl border overflow-hidden">
+        <div className="quttr-skeleton h-[300px] sm:h-[360px] w-full" />
         <div className="p-5 sm:p-7 space-y-4">
-          <div className="skeleton h-8 w-4/5 rounded-xl" />
+          <div className="quttr-skeleton h-8 w-4/5 rounded-xl" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="skeleton h-14 rounded-xl" />
-            <div className="skeleton h-14 rounded-xl" />
+            <div className="quttr-skeleton h-14 rounded-2xl" />
+            <div className="quttr-skeleton h-14 rounded-2xl" />
           </div>
-          <div className="skeleton h-4 w-2/3 rounded-lg" />
-          <div className="skeleton h-14 w-full rounded-2xl mt-2" />
+          <div className="quttr-skeleton h-4 w-2/3 rounded-lg" />
+          <div className="quttr-skeleton h-14 w-full rounded-2xl mt-2" />
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="skeleton h-12 rounded-xl" />
-            <div className="skeleton h-12 rounded-xl" />
+            <div className="quttr-skeleton h-12 rounded-xl" />
+            <div className="quttr-skeleton h-12 rounded-xl" />
           </div>
         </div>
       </div>
@@ -1636,24 +2203,35 @@ function StickyMobileCTA({ mode, shop, areaTitle, downloadUrl, onDownload }) {
       : `Explore ${areaTitle} on QUTTR`;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 sm:hidden px-4 py-3 bg-[#09090B]/90 backdrop-blur-2xl border-t border-white/[0.08]">
+    <div
+      style={{
+        backgroundColor: 'var(--q-sticky-bg)',
+        borderColor: 'var(--q-border)',
+      }}
+      className="fixed bottom-0 left-0 right-0 z-40 sm:hidden px-4 py-3 backdrop-blur-2xl border-t"
+    >
       <motion.a
         href={downloadUrl}
         onClick={() => onDownload({ source: 'sticky_mobile' })}
         target={downloadUrl.startsWith('http') ? '_blank' : undefined}
         rel={downloadUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+        whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.97 }}
-        className="flex items-center justify-between w-full px-4 py-3 rounded-2xl bg-[#0A8720] text-white shadow-[0_8px_24px_rgba(10,135,32,0.45)]"
+        style={{
+          background: 'var(--q-cta-green-bg)',
+          boxShadow: 'var(--q-cta-green-shadow)',
+        }}
+        className="flex items-center justify-between w-full px-4 py-3 rounded-2xl text-white"
       >
         <div className="min-w-0 pr-3">
           <p className="text-[11px] font-medium text-emerald-100 truncate">
             {label}
           </p>
-          <p className="text-sm font-extrabold tracking-tight">
+          <p className="text-sm font-extrabold tracking-tight text-white">
             Download QUTTR App
           </p>
         </div>
-        <span className="px-3.5 py-1.5 rounded-xl bg-white text-[#086E19] text-xs font-extrabold shrink-0">
+        <span className="px-3.5 py-1.5 rounded-xl bg-[#F8CB46] text-[#1A1A1A] text-xs font-extrabold shrink-0 shadow-sm">
           Get App
         </span>
       </motion.a>
@@ -1661,18 +2239,33 @@ function StickyMobileCTA({ mode, shop, areaTitle, downloadUrl, onDownload }) {
   );
 }
 
-function BarberPartnerBanner({ businessUrl, onDownload }) {
+function BarberPartnerBanner({ theme = 'light', businessUrl, onDownload }) {
+  const isLight = theme === 'light';
+
   return (
     <section className="max-w-5xl mx-auto px-4 mt-6">
-      <div className="rounded-3xl bg-gradient-to-br from-[#16161C] via-[#121217] to-[#0D0D11] border border-white/[0.1] p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-[0_18px_48px_rgba(0,0,0,0.45)]">
+      <div
+        style={{
+          background: 'var(--q-banner-bg)',
+          borderColor: 'var(--q-border)',
+          boxShadow: 'var(--q-card-shadow)',
+        }}
+        className="rounded-3xl border p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 transition-colors duration-300"
+      >
         <div className="space-y-1.5">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FFD700]">
+          <p
+            className="text-[11px] font-extrabold uppercase tracking-[0.16em]"
+            style={{ color: isLight ? '#B45309' : '#F8CB46' }}
+          >
             For Salon Owners & Barbers
           </p>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <h2
+            className="text-xl sm:text-2xl font-extrabold tracking-tight"
+            style={{ color: 'var(--q-text)' }}
+          >
             Own a salon? Manage bookings with AI & zero wait chaos.
           </h2>
-          <p className="text-xs sm:text-sm text-white/60">
+          <p className="text-xs sm:text-sm font-medium" style={{ color: 'var(--q-text-2)' }}>
             Automate phone confirmations, fill empty chairs, and track daily earnings.
           </p>
         </div>
@@ -1685,7 +2278,12 @@ function BarberPartnerBanner({ businessUrl, onDownload }) {
             whileHover={{ scale: 1.03, y: -1 }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#09090B] hover:bg-zinc-100 text-xs sm:text-sm font-extrabold shadow-[0_10px_28px_rgba(255,255,255,0.18)] border border-white transition-colors flex-1 sm:flex-none"
+            style={{
+              background: 'var(--q-cta-yellow-bg)',
+              color: 'var(--q-cta-yellow-text)',
+              boxShadow: 'var(--q-cta-yellow-shadow)',
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-extrabold border border-black/10 transition-all flex-1 sm:flex-none"
           >
             <Users className="w-4 h-4 shrink-0" />
             <span>QUTTR Business App</span>
@@ -1695,9 +2293,17 @@ function BarberPartnerBanner({ businessUrl, onDownload }) {
             whileHover={{ scale: 1.03, y: -1 }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#1A1A22] hover:bg-[#24242F] border border-[#FFD700]/55 hover:border-[#FFD700] text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors flex-1 sm:flex-none"
+            style={{
+              backgroundColor: 'var(--q-surface-soft)',
+              borderColor: 'var(--q-border-strong)',
+              color: 'var(--q-text)',
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border text-xs sm:text-sm font-extrabold transition-colors flex-1 sm:flex-none"
           >
-            <Phone className="w-4 h-4 text-[#FFD700] shrink-0" />
+            <Phone
+              className="w-4 h-4 shrink-0"
+              style={{ color: 'var(--q-accent-green-text)' }}
+            />
             <span>Call Support</span>
           </motion.a>
         </div>
@@ -1709,17 +2315,28 @@ function BarberPartnerBanner({ businessUrl, onDownload }) {
 function FooterBar() {
   return (
     <footer className="max-w-5xl mx-auto px-4 pt-8 pb-4 text-center sm:text-left">
-      <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/45">
+      <div
+        style={{
+          borderColor: 'var(--q-border)',
+          color: 'var(--q-text-3)',
+        }}
+        className="pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium"
+      >
         <p>© 2026 QUTTR · Skip the Wait. Walk in Fresh.</p>
         <div className="flex items-center gap-5">
-          <a href="mailto:support@quttrr.com" className="hover:text-white transition-colors">
+          <a
+            href="mailto:support@quttrr.com"
+            className="transition-colors hover:opacity-80"
+            style={{ color: 'var(--q-text-2)' }}
+          >
             support@quttrr.com
           </a>
           <a
             href="https://instagram.com/quttrofficial"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-white transition-colors"
+            className="transition-colors hover:opacity-80"
+            style={{ color: 'var(--q-text-2)' }}
           >
             Instagram
           </a>
