@@ -666,12 +666,9 @@ function QrLandingExperience() {
           scrolled={scrolled}
           downloadUrl={storeLinks.customerPrimary}
           onDownload={handleCustomerDownload}
-          showBack={mode === 'shop' && fromAreaView && areaShops.length > 0}
-          areaTitle={areaTitle}
-          onBack={handleBackToArea}
         />
 
-        <main className="relative z-10 pt-16 pb-28 sm:pb-16">
+        <main className="relative z-10 pt-20 pb-28 sm:pb-16">
           <AnimatePresence mode="wait">
             {loading ? (
               <motion.div
@@ -698,6 +695,9 @@ function QrLandingExperience() {
                   platform={platform}
                   storeLinks={storeLinks}
                   onDownload={handleCustomerDownload}
+                  showBack={fromAreaView && areaShops.length > 0}
+                  areaTitle={areaTitle}
+                  onBack={handleBackToArea}
                 />
               </motion.div>
             ) : (
@@ -746,50 +746,43 @@ function QrLandingExperience() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// TOP GLASS HEADER
+// TASK 1: SLEEK STICKY GLASSMORPHIC HEADER & LOGO
 // ═══════════════════════════════════════════════════════════════════
-function HeaderBar({ scrolled, downloadUrl, onDownload, showBack, areaTitle, onBack }) {
+function HeaderBar({ scrolled, downloadUrl, onDownload }) {
+  const [logoError, setLogoError] = useState(false);
+
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-2xl border-b ${
         scrolled
-          ? 'bg-[#09090B]/85 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
-          : 'bg-gradient-to-b from-[#09090B]/80 to-transparent backdrop-blur-sm'
+          ? 'bg-[#09090B]/88 border-white/[0.1] shadow-[0_10px_36px_rgba(0,0,0,0.55)]'
+          : 'bg-[#09090B]/65 border-white/[0.06]'
       }`}
     >
       <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {showBack ? (
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] px-3 py-1.5 rounded-full transition-colors truncate max-w-[200px]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{areaTitle}</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#E63946] to-[#B01824] p-1.5 flex items-center justify-center shadow-[0_4px_14px_rgba(230,57,70,0.35)] border border-white/15">
-                <img
-                  src="/quttr-logo.png"
-                  alt="QUTTR"
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                />
-              </div>
-              <div className="leading-tight">
-                <span className="text-[17px] font-black tracking-[-0.03em] text-white block">
-                  QUTTR<span className="text-[#FFD700]">.</span>
-                </span>
-                <span className="text-[10px] font-medium text-white/55 tracking-wide uppercase block">
-                  Zero-Wait Salons
-                </span>
-              </div>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#EF233C] via-[#E63946] to-[#B01824] p-1.5 flex items-center justify-center shadow-[0_6px_18px_rgba(230,57,70,0.45)] border border-white/20 shrink-0">
+            {!logoError ? (
+              <img
+                src="/quttr-logo.png"
+                alt="QUTTR Logo"
+                className="w-full h-full object-contain"
+                onError={() => setLogoError(true)}
+              />
+            ) : (
+              <Scissors className="w-5 h-5 text-white" />
+            )}
+          </div>
+          <div className="leading-tight min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[18px] font-black tracking-[-0.03em] text-white">
+                QUTTR<span className="text-[#FFD700]">.</span>
+              </span>
             </div>
-          )}
+            <span className="text-[10px] font-semibold text-white/55 tracking-[0.14em] uppercase block truncate">
+              Smart Salon Booking
+            </span>
+          </div>
         </div>
 
         <motion.a
@@ -797,10 +790,10 @@ function HeaderBar({ scrolled, downloadUrl, onDownload, showBack, areaTitle, onB
           onClick={() => onDownload({ source: 'header' })}
           target={downloadUrl.startsWith('http') ? '_blank' : undefined}
           rel={downloadUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.96 }}
-          transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-          className="inline-flex items-center gap-1.5 bg-[#0A8720] hover:bg-[#0C9D26] text-white text-xs sm:text-[13px] font-bold px-4 py-2 rounded-full shadow-[0_4px_16px_rgba(12,131,31,0.35)] transition-colors shrink-0"
+          whileHover={{ scale: 1.04, y: -1 }}
+          whileTap={{ scale: 0.95 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0C9D26] to-[#09801E] hover:from-[#10B52E] hover:to-[#0A8E22] text-white text-xs sm:text-[13px] font-extrabold px-4 py-2 rounded-full shadow-[0_6px_20px_rgba(12,157,38,0.4)] border border-emerald-300/30 transition-all shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Get App</span>
@@ -820,6 +813,9 @@ function ShopLandingView({
   platform,
   storeLinks,
   onDownload,
+  showBack = false,
+  areaTitle = '',
+  onBack,
 }) {
   const images = useMemo(() => getShopImages(shop), [shop]);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
@@ -867,7 +863,17 @@ function ShopLandingView({
       : 'Available on Android & iOS';
 
   return (
-    <section className="max-w-xl mx-auto px-4 pt-3 pb-8">
+    <section className="max-w-xl mx-auto px-4 pt-1 pb-8 space-y-3">
+      {showBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] px-3.5 py-2 rounded-full transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+          <span>Back to salons in {areaTitle}</span>
+        </button>
+      )}
       {/* Main Apple-style Showcase Card */}
       <div className="rounded-[28px] bg-[#121216] border border-white/[0.08] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
         {/* HERO IMAGE WITH FRAMER-MOTION SCALE + GLASSMORPHIC GRADIENT OVERLAY */}
@@ -958,15 +964,27 @@ function ShopLandingView({
             transition={{ delay: 0.2, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="absolute bottom-4 left-4"
           >
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#0B1F13]/85 backdrop-blur-xl border border-emerald-400/35 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
-              </span>
-              <span className="text-xs sm:text-[13px] font-bold text-emerald-50 tracking-tight">
-                Live: {waitingCount} {waitingCount === 1 ? 'person' : 'people'} waiting
-              </span>
-            </div>
+            {waitingCount === 0 ? (
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#072613]/90 backdrop-blur-xl border border-emerald-400/45 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-85" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+                </span>
+                <span className="text-xs sm:text-[13px] font-bold text-emerald-100 tracking-tight">
+                  No Wait Right Now!
+                </span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#271805]/90 backdrop-blur-xl border border-amber-400/45 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-85" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400" />
+                </span>
+                <span className="text-xs sm:text-[13px] font-bold text-amber-100 tracking-tight">
+                  Live: {waitingCount} {waitingCount === 1 ? 'person' : 'people'} ahead
+                </span>
+              </div>
+            )}
           </motion.div>
         </div>
 
@@ -1181,17 +1199,29 @@ function AreaLandingView({
     return list;
   }, [shops, filterMode]);
 
+  const featurePills = [
+    '⚡ Zero Wait Time',
+    '🤖 AI Booking Confirmation',
+    '🟢 Live Queue Tracking',
+  ];
+
+  const sortOptions = [
+    { id: 'all', label: 'Recommended' },
+    { id: 'short_wait', label: 'Shortest Wait' },
+    { id: 'top_rated', label: 'Top Rated' },
+  ];
+
   return (
-    <section className="max-w-5xl mx-auto px-4 pt-4 pb-10 space-y-6">
-      {/* Apple-Style Area Header */}
+    <section className="max-w-5xl mx-auto px-4 pt-2 pb-10 space-y-6">
+      {/* Apple-Style Hero Copywriting + Feature Pills + iOS Segmented Controls */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="rounded-[28px] bg-gradient-to-br from-[#141419] via-[#101014] to-[#0C0C0F] border border-white/[0.08] p-5 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
+        className="rounded-[28px] bg-gradient-to-br from-[#14141A] via-[#101015] to-[#0B0B0F] border border-white/[0.08] p-5 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-          <div className="space-y-3">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -1199,20 +1229,40 @@ function AreaLandingView({
               </span>
               <span>
                 {exactCount > 0
-                  ? `${exactCount} Salons Live Near ${areaTitle}`
-                  : `${shops.length} Verified Salons on QUTTR`}
+                  ? `${exactCount} Salons Live in ${areaTitle}`
+                  : `${shops.length} Verified Salons Near ${areaTitle}`}
               </span>
             </div>
 
-            <h1 className="text-[28px] sm:text-[40px] md:text-[46px] font-extrabold tracking-[-0.03em] leading-[1.08] text-white">
-              Discover Top Salons in{' '}
-              <span className="text-[#FFD700]">{areaTitle}</span>
+            <h1 className="text-[30px] sm:text-[44px] md:text-[52px] font-extrabold tracking-[-0.03em] leading-[1.06] text-white">
+              Skip the Wait.{' '}
+              <span className="text-[#FFD700] block sm:inline">Get a Haircut.</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-white/65 max-w-xl leading-relaxed">
-              Check live chair wait times, compare real customer ratings, and lock
-              your haircut slot in 15 seconds.
+            <p className="text-sm sm:text-[16px] text-white/75 max-w-2xl leading-relaxed font-medium">
+              QUTTR is India&apos;s smartest salon booking app. Track live queues, get
+              instant AI booking confirmation, and walk in exactly when it&apos;s your turn.
             </p>
+
+            {/* 3 Animated Feature Pills */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {featurePills.map((pill, idx) => (
+                <motion.span
+                  key={pill}
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    delay: 0.12 + idx * 0.08,
+                    duration: 0.4,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-white/90 shadow-[0_4px_12px_rgba(0,0,0,0.25)] backdrop-blur-md"
+                >
+                  {pill}
+                </motion.span>
+              ))}
+            </div>
           </div>
 
           <div className="shrink-0 w-full md:w-auto flex flex-col gap-2.5">
@@ -1224,7 +1274,7 @@ function AreaLandingView({
               whileHover={{ scale: 1.02, y: -1 }}
               whileTap={{ scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#0A8720] to-[#0B9824] text-white font-bold text-sm sm:text-base shadow-[0_12px_28px_rgba(11,152,36,0.45)] border border-emerald-300/25 w-full md:w-auto"
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#0A8720] to-[#0C9D26] text-white font-extrabold text-sm sm:text-base shadow-[0_12px_30px_rgba(12,157,38,0.45)] border border-emerald-300/25 w-full md:w-auto"
             >
               <Download className="w-4 h-4" />
               <span>Download QUTTR App</span>
@@ -1232,30 +1282,42 @@ function AreaLandingView({
           </div>
         </div>
 
-        {/* Store Badges + Filter Pills */}
-        <div className="mt-6 pt-5 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
-            <span className="inline-flex items-center gap-1 text-xs text-white/45 mr-1 shrink-0">
-              <SlidersHorizontal className="w-3.5 h-3.5" /> Sort:
+        {/* Store Badges + Modern iOS Segmented Controls */}
+        <div className="mt-6 pt-5 border-t border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-white/50 shrink-0">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
             </span>
-            {[
-              { id: 'all', label: 'Recommended' },
-              { id: 'short_wait', label: 'Shortest Wait' },
-              { id: 'top_rated', label: 'Top Rated' },
-            ].map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => setFilterMode(chip.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
-                  filterMode === chip.id
-                    ? 'bg-white text-black'
-                    : 'bg-white/[0.05] text-white/70 hover:bg-white/[0.1] border border-white/[0.08]'
-                }`}
-              >
-                {chip.label}
-              </button>
-            ))}
+            <div
+              role="tablist"
+              aria-label="Sort salons"
+              className="inline-flex items-center p-1 rounded-2xl bg-white/[0.06] border border-white/[0.09] backdrop-blur-xl"
+            >
+              {sortOptions.map((chip) => {
+                const active = filterMode === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFilterMode(chip.id)}
+                    className={`relative px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+                      active ? 'text-[#09090B]' : 'text-white/70 hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="ios-sort-pill"
+                        transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-white shadow-[0_2px_10px_rgba(0,0,0,0.28)]"
+                      />
+                    )}
+                    <span className="relative z-10">{chip.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <StoreBadgesRow
@@ -1339,10 +1401,10 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
             alt={shop.name}
             loading="lazy"
             onError={() => setImgErr(true)}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.08]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1A181D] to-[#101014]">
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1A181D] to-[#101014] transition-transform duration-500 ease-out group-hover:scale-[1.04]">
             <Scissors className="w-8 h-8 text-[#FFD700]/80 mb-1.5" />
             <span className="text-[11px] font-semibold text-white/45 px-4 text-center line-clamp-1">
               {shop.name}
@@ -1352,14 +1414,26 @@ function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 pointer-events-none" />
 
-        {/* Live queue overlay badge */}
-        <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-emerald-400/30 text-[11px] font-bold text-emerald-100">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-          </span>
-          <span>Live: {waitingCount} waiting</span>
-        </div>
+        {/* Live queue overlay badge: Green "No Wait Right Now!" vs Amber "X people ahead" */}
+        {waitingCount === 0 ? (
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#062814]/85 backdrop-blur-md border border-emerald-400/50 text-[11px] font-bold text-emerald-100 shadow-[0_4px_12px_rgba(0,0,0,0.35)]">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-85" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+            </span>
+            <span>No Wait Right Now!</span>
+          </div>
+        ) : (
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#271805]/85 backdrop-blur-md border border-amber-400/50 text-[11px] font-bold text-amber-100 shadow-[0_4px_12px_rgba(0,0,0,0.35)]">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-85" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+            </span>
+            <span>
+              {waitingCount} {waitingCount === 1 ? 'person' : 'people'} ahead
+            </span>
+          </div>
+        )}
 
         {/* Rating badge */}
         <div className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white">
@@ -1589,34 +1663,43 @@ function StickyMobileCTA({ mode, shop, areaTitle, downloadUrl, onDownload }) {
 
 function BarberPartnerBanner({ businessUrl, onDownload }) {
   return (
-    <section className="max-w-5xl mx-auto px-4 mt-4">
-      <div className="rounded-3xl bg-[#121216] border border-white/[0.07] p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#FFD700]">
+    <section className="max-w-5xl mx-auto px-4 mt-6">
+      <div className="rounded-3xl bg-gradient-to-br from-[#16161C] via-[#121217] to-[#0D0D11] border border-white/[0.1] p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-[0_18px_48px_rgba(0,0,0,0.45)]">
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FFD700]">
             For Salon Owners & Barbers
           </p>
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             Own a salon? Manage bookings with AI & zero wait chaos.
           </h2>
+          <p className="text-xs sm:text-sm text-white/60">
+            Automate phone confirmations, fill empty chairs, and track daily earnings.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <a
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto shrink-0">
+          <motion.a
             href={businessUrl}
             onClick={onDownload}
             target={businessUrl.startsWith('http') ? '_blank' : undefined}
             rel={businessUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-bold transition-colors"
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#09090B] hover:bg-zinc-100 text-xs sm:text-sm font-extrabold shadow-[0_10px_28px_rgba(255,255,255,0.18)] border border-white transition-colors flex-1 sm:flex-none"
           >
-            <Users className="w-3.5 h-3.5" />
+            <Users className="w-4 h-4 shrink-0" />
             <span>QUTTR Business App</span>
-          </a>
-          <a
+          </motion.a>
+          <motion.a
             href="tel:+919519953149"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-white transition-colors"
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#1A1A22] hover:bg-[#24242F] border border-[#FFD700]/55 hover:border-[#FFD700] text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors flex-1 sm:flex-none"
           >
-            <Phone className="w-3.5 h-3.5 text-[#FFD700]" />
+            <Phone className="w-4 h-4 text-[#FFD700] shrink-0" />
             <span>Call Support</span>
-          </a>
+          </motion.a>
         </div>
       </div>
     </section>
