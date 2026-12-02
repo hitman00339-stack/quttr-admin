@@ -1,146 +1,644 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import {
+  MapPin,
+  Star,
+  Scissors,
+  Clock,
+  ArrowLeft,
+  ArrowUpRight,
+  Download,
+  Sparkles,
+  CheckCircle2,
+  ShieldCheck,
+  Smartphone,
+  SlidersHorizontal,
+  Users,
+  Phone,
+} from 'lucide-react';
 
-// CORRECTED PUBLISHED PACKAGE NAMES
+// ═══════════════════════════════════════════════════════════════════
+// CONFIGURATION & STORE URLS
+// ═══════════════════════════════════════════════════════════════════
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'https://quttr-backend.onrender.com/api/v1';
+
 const CUSTOMER_PKG = 'com.quttr.quttr_app';
 const BUSINESS_PKG = 'com.quttr.business';
 
-// PRODUCTION VERIFIED FALLBACK WEB PLAY STORE URLS
-const CUSTOMER_WEB_URL = `https://play.google.com/store/apps/details?id=${CUSTOMER_PKG}&pcampaignid=web_share`;
-const BUSINESS_WEB_URL = `https://play.google.com/store/apps/details?id=${BUSINESS_PKG}&pcampaignid=web_share`;
+const CUSTOMER_PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${CUSTOMER_PKG}&pcampaignid=web_share`;
+const CUSTOMER_PLAY_APP_URL = `market://details?id=${CUSTOMER_PKG}`;
+const CUSTOMER_IOS_APP_URL = 'https://apps.apple.com/in/search?term=QUTTR';
 
+const BUSINESS_PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${BUSINESS_PKG}&pcampaignid=web_share`;
+const BUSINESS_PLAY_APP_URL = `market://details?id=${BUSINESS_PKG}`;
+const BUSINESS_IOS_APP_URL = 'https://apps.apple.com/in/search?term=QUTTR%20Business';
+
+const SALON_LOCATION_TYPES = new Set(['barber_shop', 'salon']);
+const GENERIC_SALON_TOKENS = new Set([
+  'hair',
+  'cutting',
+  'cut',
+  'salon',
+  'saloon',
+  'parlor',
+  'parlour',
+  'parlar',
+  'parler',
+  'men',
+  'mens',
+  'unisex',
+  'studio',
+  'shop',
+  'the',
+  'new',
+  'हेयर',
+  'कटिंग',
+  'सैलून',
+  'पार्लर',
+  'न्यू',
+]);
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
 function makeSessionId() {
   if (typeof window === 'undefined') return '';
   try {
-    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    if (window.crypto && window.crypto.randomUUID) {
+      return window.crypto.randomUUID();
+    }
   } catch (e) {}
   return 'sess_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-function useInView(options = {}) {
-  const ref = useRef(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.unobserve(el);
-        }
-      },
-      { threshold: 0.15, rootMargin: '0px 0px -80px 0px', ...options }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, inView];
+function detectPlatform() {
+  if (typeof window === 'undefined') return 'other';
+  const ua = (window.navigator.userAgent || '').toLowerCase();
+  const isTouchMac =
+    ua.includes('macintosh') &&
+    typeof window.navigator.maxTouchPoints === 'number' &&
+    window.navigator.maxTouchPoints > 1;
+  if (/iphone|ipad|ipod/.test(ua) || isTouchMac) return 'ios';
+  if (/android/.test(ua)) return 'android';
+  return 'other';
 }
 
+function cleanPhone(phone) {
+  return String(phone || '')
+    .replace(/\D/g, '')
+    .slice(-10);
+}
+
+function normalizeText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function meaningfulTokens(name) {
+  return normalizeText(name)
+    .split(' ')
+    .filter((t) => t && !GENERIC_SALON_TOKENS.has(t));
+}
+
+function getShopImages(shop) {
+  if (!shop) return [];
+  const candidates = [
+    shop.coverPhoto,
+    ...(Array.isArray(shop.photos) ? shop.photos : []),
+    shop.profilePhoto,
+    shop.logoUrl,
+  ];
+  const seen = new Set();
+  return candidates.filter((url) => {
+    if (typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed.length < 6 || seen.has(trimmed)) return false;
+    seen.add(trimmed);
+    return true;
+  });
+}
+
+function formatShopLocation(shop, activation) {
+  const addr = shop?.address || {};
+  const parts = [addr.area, addr.city, addr.state]
+    .filter((p) => p && String(p).trim() && String(p).trim().toLowerCase() !== 'null');
+  const unique = [];
+  parts.forEach((p) => {
+    const val = String(p).trim();
+    if (!unique.some((u) => u.toLowerCase() === val.toLowerCase())) {
+      unique.push(val);
+    }
+  });
+  if (unique.length > 0) return unique.slice(0, 2).join(', ');
+  if (addr.fullAddress) return addr.fullAddress;
+
+  const actLoc = activation?.location || {};
+  const actParts = [actLoc.landmark, actLoc.town, actLoc.area, actLoc.city, actLoc.state]
+    .filter((p) => p && String(p).trim());
+  const actUnique = [];
+  actParts.forEach((p) => {
+    const val = String(p).trim();
+    if (!actUnique.some((u) => u.toLowerCase() === val.toLowerCase())) {
+      actUnique.push(val);
+    }
+  });
+  return actUnique.slice(0, 2).join(', ') || 'India';
+}
+
+function getWaitingCount(shop) {
+  if (!shop) return 0;
+  const raw =
+    shop.liveQueue?.currentWaitingCount ??
+    shop.currentWaitingCount ??
+    shop.liveQueue?.waitingCount ??
+    0;
+  return Math.max(0, Number(raw) || 0);
+}
+
+function getRatingInfo(shop) {
+  const avg = Number(shop?.rating?.average || 0);
+  const count = Number(shop?.rating?.totalReviews || 0);
+  return {
+    average: avg > 0 ? avg.toFixed(1) : 'New',
+    hasReviews: count > 0 && avg > 0,
+    count,
+  };
+}
+
+function getStartingPrice(shop) {
+  const services = Array.isArray(shop?.services) ? shop.services : [];
+  const validPrices = services
+    .filter((s) => s && s.isAvailable !== false && Number(s.price) > 0)
+    .map((s) => Number(s.price));
+  if (validPrices.length === 0) return null;
+  return Math.min(...validPrices);
+}
+
+function matchActivationToShop(activation, shops) {
+  if (!activation || !Array.isArray(shops) || shops.length === 0) return null;
+
+  // 1. Direct shop_id match if present
+  if (activation.shop_id) {
+    const byId = shops.find((s) => String(s._id) === String(activation.shop_id));
+    if (byId) return byId;
+  }
+
+  // 2. Last-10-digit phone match (highest accuracy)
+  const actPhone = cleanPhone(activation.owner_phone);
+  if (actPhone.length >= 10) {
+    const byPhone = shops.find((s) => {
+      const sp = cleanPhone(s.phone);
+      const op = cleanPhone(s.owner?.phone);
+      const bp = cleanPhone(s.bookingPreferences?.aiCallPhone);
+      return sp === actPhone || op === actPhone || bp === actPhone;
+    });
+    if (byPhone) return byPhone;
+  }
+
+  // 3. Exact normalized full shop name
+  const actNorm = normalizeText(activation.shop_name);
+  if (actNorm) {
+    const byExactName = shops.find((s) => normalizeText(s.name) === actNorm);
+    if (byExactName) return byExactName;
+
+    // 4. Meaningful non-generic token match (prevents "Z Men's" colliding with "A2Z Men's")
+    const actTokens = meaningfulTokens(activation.shop_name);
+    if (actTokens.length > 0) {
+      let bestMatch = null;
+      let bestScore = 0;
+      for (const s of shops) {
+        const sTokens = meaningfulTokens(s.name);
+        if (sTokens.length === 0) continue;
+        const shared = actTokens.filter((t) => sTokens.includes(t));
+        if (shared.length === 0) continue;
+        const score = shared.length / Math.max(actTokens.length, sTokens.length);
+        if (score >= 0.75 && score > bestScore) {
+          bestScore = score;
+          bestMatch = s;
+        }
+      }
+      if (bestMatch) return bestMatch;
+    }
+  }
+
+  return null;
+}
+
+function scoreAndFilterAreaShops(shops, areaSignals) {
+  if (!Array.isArray(shops) || shops.length === 0) {
+    return { items: [], exactCount: 0 };
+  }
+  const { primaryArea, city, state } = areaSignals;
+  const normPrimary = normalizeText(primaryArea);
+  const normCity = normalizeText(city);
+  const normState = normalizeText(state);
+
+  const scored = shops.map((shop) => {
+    const addrArea = normalizeText(shop.address?.area);
+    const addrCity = normalizeText(shop.address?.city);
+    const addrStreet = normalizeText(shop.address?.street);
+    const addrFull = normalizeText(shop.address?.fullAddress);
+    const addrState = normalizeText(shop.address?.state);
+
+    let tier = 3; // 0 = exact area/town, 1 = city, 2 = state/all
+    if (normPrimary && normPrimary !== 'your city') {
+      if (
+        addrArea.includes(normPrimary) ||
+        normPrimary.includes(addrArea && addrArea.length > 2 ? addrArea : '__none__') ||
+        addrCity.includes(normPrimary) ||
+        addrStreet.includes(normPrimary) ||
+        addrFull.includes(normPrimary)
+      ) {
+        tier = 0;
+      } else if (
+        normCity &&
+        (addrCity.includes(normCity) || addrArea.includes(normCity) || addrFull.includes(normCity))
+      ) {
+        tier = 1;
+      } else if (normState && addrState.includes(normState)) {
+        tier = 2;
+      }
+    } else if (normCity) {
+      if (addrCity.includes(normCity) || addrArea.includes(normCity)) {
+        tier = 0;
+      } else if (normState && addrState.includes(normState)) {
+        tier = 2;
+      }
+    }
+
+    const hasPhoto = getShopImages(shop).length > 0 ? 1 : 0;
+    const ratingVal = Number(shop.rating?.average || 0);
+    const bookingsVal = Number(shop.totalBookings || 0);
+
+    return { shop, tier, hasPhoto, ratingVal, bookingsVal };
+  });
+
+  scored.sort((a, b) => {
+    if (a.tier !== b.tier) return a.tier - b.tier;
+    if (a.hasPhoto !== b.hasPhoto) return b.hasPhoto - a.hasPhoto;
+    if (a.ratingVal !== b.ratingVal) return b.ratingVal - a.ratingVal;
+    return b.bookingsVal - a.bookingsVal;
+  });
+
+  const exactMatches = scored.filter((item) => item.tier <= 1);
+  if (exactMatches.length > 0) {
+    return {
+      items: exactMatches.map((i) => ({ ...i.shop, _matchTier: i.tier })),
+      exactCount: exactMatches.length,
+    };
+  }
+
+  // If no shop is pinned directly in that exact street/landmark yet, show verified salons in the region
+  return {
+    items: scored.map((i) => ({ ...i.shop, _matchTier: i.tier })),
+    exactCount: 0,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN EXPORT
+// ═══════════════════════════════════════════════════════════════════
 export default function Page() {
   return (
-    <Suspense fallback={<LoadingScreen />}>
-      <LandingContent />
-    </Suspense>
+    <MotionConfig reducedMotion="user">
+      <Suspense fallback={<PageSkeleton mode="shop" />}>
+        <QrLandingExperience />
+      </Suspense>
+    </MotionConfig>
   );
 }
 
-function LoadingScreen() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-black">
-      <div className="relative flex flex-col items-center gap-4">
-        <div className="w-12 h-12 border-2 border-[#E63946]/30 border-t-[#FFD700] rounded-full animate-spin" />
-        <p className="text-[#FFD700]/60 text-xs tracking-[0.3em] uppercase font-bold">Quttr</p>
-      </div>
-      <GlobalStyles />
-    </div>
-  );
-}
-
-function LandingContent() {
+// ═══════════════════════════════════════════════════════════════════
+// MAIN QR EXPERIENCE CONTROLLER
+// ═══════════════════════════════════════════════════════════════════
+function QrLandingExperience() {
   const searchParams = useSearchParams();
-  const qrId = searchParams.get('qr') || '';
-  const sid = searchParams.get('sid') || '';
-  const rawLoc =
+  const router = useRouter();
+
+  const qrId = (searchParams.get('qr') || '').trim();
+  const explicitShopId = (
+    searchParams.get('shop') ||
+    searchParams.get('shopId') ||
+    searchParams.get('id') ||
+    ''
+  ).trim();
+  const explicitArea = (searchParams.get('area') || '').trim();
+  const rawLoc = (
     searchParams.get('town') ||
     searchParams.get('city') ||
     searchParams.get('loc') ||
     searchParams.get('location') ||
-    '';
+    ''
+  ).trim();
+  const sidParam = (searchParams.get('sid') || '').trim();
 
   const [sessionId, setSessionId] = useState('');
+  const [platform, setPlatform] = useState('other');
   const [scrolled, setScrolled] = useState(false);
-  const [locationText, setLocationText] = useState('आपके शहर');
+
+  const [loading, setLoading] = useState(true);
+  const [mode, setMode] = useState('loading'); // 'shop' | 'area'
+  const [activeShop, setActiveShop] = useState(null);
+  const [activeBarbers, setActiveBarbers] = useState([]);
+  const [activeActivation, setActiveActivation] = useState(null);
+  const [areaTitle, setAreaTitle] = useState('Your City');
+  const [areaShops, setAreaShops] = useState([]);
+  const [areaExactCount, setAreaExactCount] = useState(0);
+  const [fromAreaView, setFromAreaView] = useState(false);
+
   const trackedPageView = useRef(false);
 
-  // Dynamic Routing URLs (Native App Protocol vs Standard Web Link)
-  const [customerUrl, setCustomerUrl] = useState(CUSTOMER_WEB_URL);
-  const [businessUrl, setBusinessUrl] = useState(BUSINESS_WEB_URL);
-
   useEffect(() => {
-    setSessionId(sid || makeSessionId());
-    const onScroll = () => setScrolled(window.scrollY > 50);
+    setSessionId(sidParam || makeSessionId());
+    setPlatform(detectPlatform());
+    const onScroll = () => setScrolled(window.scrollY > 30);
     window.addEventListener('scroll', onScroll, { passive: true });
-
-    // Dynamic OS Redirect Routing
-    const ua = window.navigator.userAgent.toLowerCase();
-    if (ua.includes('android')) {
-      // Force Android devices to open the native Google Play Store app directly
-      setCustomerUrl(`market://details?id=${CUSTOMER_PKG}`);
-      setBusinessUrl(`market://details?id=${BUSINESS_PKG}`);
-    }
-
     return () => window.removeEventListener('scroll', onScroll);
-  }, [sid]);
+  }, [sidParam]);
 
-  // Fetch location from API if not present in URL
-  useEffect(() => {
-    if (rawLoc) {
-      setLocationText(decodeURIComponent(rawLoc));
-      return;
-    }
-    if (qrId && qrId !== 'unknown') {
-      fetch(`/api/qr/location?qr=${qrId}`)
-        .then((r) => r.json())
-        .then((data) => {
-          if (!data || !data.success) return;
-          const best =
-            data.town || data.city || data.area || data.location || '';
-          if (best) setLocationText(best);
-        })
-        .catch(() => {});
-    }
-  }, [qrId, rawLoc]);
+  // Platform-aware store links
+  const storeLinks = useMemo(() => {
+    const customerPrimary =
+      platform === 'ios'
+        ? CUSTOMER_IOS_APP_URL
+        : platform === 'android'
+        ? CUSTOMER_PLAY_APP_URL
+        : CUSTOMER_PLAY_WEB_URL;
+
+    const businessPrimary =
+      platform === 'ios'
+        ? BUSINESS_IOS_APP_URL
+        : platform === 'android'
+        ? BUSINESS_PLAY_APP_URL
+        : BUSINESS_PLAY_WEB_URL;
+
+    return {
+      customerPrimary,
+      businessPrimary,
+      playWeb: CUSTOMER_PLAY_WEB_URL,
+      appStore: CUSTOMER_IOS_APP_URL,
+    };
+  }, [platform]);
 
   const trackEvent = useCallback(
-    (event) => {
+    (event, detail = null) => {
       try {
         fetch('/api/track', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ event, qr_id: qrId, session_id: sessionId }),
+          body: JSON.stringify({
+            event,
+            qr_id: qrId || explicitShopId || explicitArea || null,
+            session_id: sessionId || null,
+            event_detail: detail,
+          }),
           keepalive: true,
         }).catch(() => {});
       } catch (e) {}
     },
-    [qrId, sessionId]
+    [qrId, explicitShopId, explicitArea, sessionId]
   );
 
   useEffect(() => {
     if (!sessionId || trackedPageView.current) return;
     trackedPageView.current = true;
-    trackEvent('page_view');
-  }, [sessionId, trackEvent]);
+    trackEvent('page_view', {
+      qr: qrId || null,
+      shop: explicitShopId || null,
+      area: explicitArea || rawLoc || null,
+    });
+  }, [sessionId, trackEvent, qrId, explicitShopId, explicitArea, rawLoc]);
 
-  const trackCustomerDownload = () => trackEvent('customer_download_click');
-  const trackBusinessDownload = () => trackEvent('business_download_click');
+  // Primary data loader: resolves QR code -> Shop OR Area, or direct ?shop / ?area
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadData() {
+      setLoading(true);
+      try {
+        const shouldFetchQr = Boolean(qrId && qrId !== 'unknown' && !explicitShopId);
+        const [activateRes, locationRes, shopsListRes, directShopRes, directBarbersRes] =
+          await Promise.all([
+            shouldFetchQr
+              ? fetch(`/api/qr/activate?code=${encodeURIComponent(qrId)}`)
+                  .then((r) => r.json())
+                  .catch(() => null)
+              : Promise.resolve(null),
+            shouldFetchQr
+              ? fetch(`/api/qr/location?qr=${encodeURIComponent(qrId)}`)
+                  .then((r) => r.json())
+                  .catch(() => null)
+              : Promise.resolve(null),
+            !explicitShopId
+              ? fetch(`${API_URL}/shops`)
+                  .then((r) => r.json())
+                  .catch(() => null)
+              : Promise.resolve(null),
+            explicitShopId
+              ? fetch(`${API_URL}/shops/${encodeURIComponent(explicitShopId)}`)
+                  .then((r) => r.json())
+                  .catch(() => null)
+              : Promise.resolve(null),
+            explicitShopId
+              ? fetch(`${API_URL}/shops/${encodeURIComponent(explicitShopId)}/barbers`)
+                  .then((r) => r.json())
+                  .catch(() => null)
+              : Promise.resolve(null),
+          ]);
+
+        if (cancelled) return;
+
+        // ─── CASE 1: Direct ?shop=<id> ────────────────────────────
+        if (explicitShopId && directShopRes?.success && directShopRes?.shop) {
+          setActiveShop(directShopRes.shop);
+          setActiveBarbers(directBarbersRes?.barbers || []);
+          setActiveActivation(null);
+          setMode('shop');
+          setLoading(false);
+          return;
+        }
+
+        const allShops = Array.isArray(shopsListRes?.shops) ? shopsListRes.shops : [];
+        const activation = activateRes?.activation || null;
+        setActiveActivation(activation);
+
+        // Determine if QR belongs to a specific salon/barber shop (exclude kirana/medical/restaurant area placements unless matched to a registered salon)
+        const matchedShop = !explicitArea ? matchActivationToShop(activation, allShops) : null;
+        const isSalonQr =
+          !explicitArea &&
+          Boolean(
+            activation &&
+              (SALON_LOCATION_TYPES.has(activation.location_type) ||
+                (!activation.location_type && activation.shop_name) ||
+                matchedShop)
+          );
+
+        // ─── CASE 2: Shop-Specific QR ─────────────────────────────
+        if (isSalonQr) {
+          if (matchedShop) {
+            // Fetch live detail + barbers for freshest currentWaitingCount & ratings
+            const [detailRes, barbersRes] = await Promise.all([
+              fetch(`${API_URL}/shops/${matchedShop._id}`)
+                .then((r) => r.json())
+                .catch(() => null),
+              fetch(`${API_URL}/shops/${matchedShop._id}/barbers`)
+                .then((r) => r.json())
+                .catch(() => null),
+            ]);
+            if (cancelled) return;
+
+            setActiveShop(detailRes?.success && detailRes?.shop ? detailRes.shop : matchedShop);
+            setActiveBarbers(barbersRes?.barbers || []);
+          } else {
+            // Registered in qr_activations but not yet onboarded to shops collection
+            const fallbackShop = {
+              _id: `qr_${qrId}`,
+              name: activation.shop_name || 'Partner Salon',
+              owner: { name: activation.owner_name || 'Master Barber' },
+              address: {
+                area: activation.location?.area || activation.location?.town || '',
+                city: activation.location?.city || '',
+                state: activation.location?.state || '',
+                landmark: activation.location?.landmark || '',
+              },
+              photos: [],
+              rating: { average: 0, totalReviews: 0 },
+              currentWaitingCount: 0,
+              liveQueue: { isOpen: true, waitingCount: 0, currentWaitingCount: 0, estimatedWait: 0 },
+              services: [],
+              _isActivationOnly: true,
+            };
+            setActiveShop(fallbackShop);
+            setActiveBarbers([]);
+          }
+          setFromAreaView(false);
+          setMode('shop');
+          setLoading(false);
+          return;
+        }
+
+        // ─── CASE 3: Area-Specific QR or Discovery Mode ───────────
+        const decodedRawLoc = rawLoc ? decodeURIComponent(rawLoc) : '';
+        const cleanRawLoc =
+          decodedRawLoc && decodedRawLoc !== 'आपके शहर' ? decodedRawLoc : '';
+
+        const actLoc = activation?.location || {};
+        const resolvedArea =
+          explicitArea ||
+          actLoc.area ||
+          actLoc.town ||
+          locationRes?.area ||
+          locationRes?.town ||
+          actLoc.city ||
+          locationRes?.city ||
+          cleanRawLoc ||
+          actLoc.state ||
+          'Your City';
+
+        const { items, exactCount } = scoreAndFilterAreaShops(allShops, {
+          primaryArea: resolvedArea,
+          city: actLoc.city || locationRes?.city || cleanRawLoc,
+          state: actLoc.state || locationRes?.state || '',
+        });
+
+        setAreaTitle(resolvedArea);
+        setAreaShops(items);
+        setAreaExactCount(exactCount);
+        setMode('area');
+      } catch (err) {
+        console.error('[QR Landing] load error:', err);
+        setMode('area');
+        setAreaTitle(explicitArea || rawLoc || 'Your City');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadData();
+    return () => {
+      cancelled = true;
+    };
+  }, [qrId, explicitShopId, explicitArea, rawLoc]);
+
+  // Silent background polling for live queue count every 25s in Shop view
+  useEffect(() => {
+    if (mode !== 'shop' || !activeShop?._id || String(activeShop._id).startsWith('qr_')) {
+      return;
+    }
+    const interval = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      try {
+        const res = await fetch(`${API_URL}/shops/${activeShop._id}`);
+        const data = await res.json();
+        if (data?.success && data?.shop) {
+          setActiveShop(data.shop);
+        }
+      } catch (_) {}
+    }, 25000);
+    return () => clearInterval(interval);
+  }, [mode, activeShop?._id]);
+
+  // Switch from Area Grid to a selected Shop Card seamlessly
+  const handleSelectShopFromArea = useCallback(
+    async (shop) => {
+      setFromAreaView(true);
+      setActiveShop(shop);
+      setActiveBarbers([]);
+      setMode('shop');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      trackEvent('area_shop_preview', { shopId: shop._id, shopName: shop.name });
+
+      try {
+        const [detailRes, barbersRes] = await Promise.all([
+          fetch(`${API_URL}/shops/${shop._id}`).then((r) => r.json()).catch(() => null),
+          fetch(`${API_URL}/shops/${shop._id}/barbers`).then((r) => r.json()).catch(() => null),
+        ]);
+        if (detailRes?.success && detailRes?.shop) {
+          setActiveShop(detailRes.shop);
+        }
+        if (barbersRes?.barbers) {
+          setActiveBarbers(barbersRes.barbers);
+        }
+      } catch (_) {}
+    },
+    [trackEvent]
+  );
+
+  const handleBackToArea = useCallback(() => {
+    if (areaShops.length > 0) {
+      setMode('area');
+      setFromAreaView(false);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } else {
+      router.push('/get');
+    }
+  }, [areaShops.length, router]);
+
+  const handleCustomerDownload = useCallback(
+    (meta = {}) => {
+      trackEvent('customer_download_click', {
+        platform,
+        shopId: activeShop?._id || meta.shopId || null,
+        area: areaTitle || null,
+      });
+    },
+    [trackEvent, platform, activeShop?._id, areaTitle]
+  );
+
+  const handleBusinessDownload = useCallback(() => {
+    trackEvent('business_download_click', { platform });
+  }, [trackEvent, platform]);
 
   return (
     <>
@@ -148,708 +646,1002 @@ function LandingContent() {
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
       />
 
-      <StickyHeader scrolled={scrolled} downloadUrl={customerUrl} onDownload={trackCustomerDownload} />
+      <div
+        style={{
+          fontFamily:
+            "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Noto Sans Devanagari', sans-serif",
+        }}
+        className="min-h-screen bg-[#09090B] text-white antialiased overflow-x-hidden selection:bg-emerald-500/30 selection:text-white"
+      >
+        {/* Subtle ambient Apple/Obsidian atmospheric lighting */}
+        <div className="fixed inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-emerald-500/[0.08] rounded-full blur-[120px]" />
+          <div className="absolute top-1/3 -right-32 w-[420px] h-[420px] bg-[#E63946]/[0.07] rounded-full blur-[130px]" />
+        </div>
 
-      <main className="bg-black text-white antialiased overflow-x-hidden">
-        <HeroSection downloadUrl={customerUrl} onDownload={trackCustomerDownload} locationText={locationText} />
-        <FeatureOne />
-        <FeatureTwo />
-        <FeatureThree />
-        <FeatureFour />
-        <HowItWorks />
-        <TestimonialsSection />
-        <BarberSection downloadUrl={businessUrl} onDownload={trackBusinessDownload} />
-        <FinalCTASection downloadUrl={customerUrl} onDownload={trackCustomerDownload} locationText={locationText} />
-        <FooterSection />
-      </main>
+        <HeaderBar
+          scrolled={scrolled}
+          downloadUrl={storeLinks.customerPrimary}
+          onDownload={handleCustomerDownload}
+          showBack={mode === 'shop' && fromAreaView && areaShops.length > 0}
+          areaTitle={areaTitle}
+          onBack={handleBackToArea}
+        />
 
-      <GlobalStyles />
+        <main className="relative z-10 pt-16 pb-28 sm:pb-16">
+          <AnimatePresence mode="wait">
+            {loading ? (
+              <motion.div
+                key="skeleton"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <PageSkeleton mode={explicitArea ? 'area' : 'shop'} />
+              </motion.div>
+            ) : mode === 'shop' && activeShop ? (
+              <motion.div
+                key={`shop-${activeShop._id}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <ShopLandingView
+                  shop={activeShop}
+                  barbers={activeBarbers}
+                  activation={activeActivation}
+                  platform={platform}
+                  storeLinks={storeLinks}
+                  onDownload={handleCustomerDownload}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`area-${areaTitle}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <AreaLandingView
+                  areaTitle={areaTitle}
+                  shops={areaShops}
+                  exactCount={areaExactCount}
+                  platform={platform}
+                  storeLinks={storeLinks}
+                  onDownload={handleCustomerDownload}
+                  onViewShop={handleSelectShopFromArea}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <BarberPartnerBanner
+            businessUrl={storeLinks.businessPrimary}
+            onDownload={handleBusinessDownload}
+          />
+
+          <FooterBar />
+        </main>
+
+        {/* Mobile Sticky Blinkit-Style Quick Action Bar */}
+        {!loading && (
+          <StickyMobileCTA
+            mode={mode}
+            shop={activeShop}
+            areaTitle={areaTitle}
+            platform={platform}
+            downloadUrl={storeLinks.customerPrimary}
+            onDownload={handleCustomerDownload}
+          />
+        )}
+      </div>
     </>
   );
 }
 
-function StickyHeader({ scrolled, downloadUrl, onDownload }) {
+// ═══════════════════════════════════════════════════════════════════
+// TOP GLASS HEADER
+// ═══════════════════════════════════════════════════════════════════
+function HeaderBar({ scrolled, downloadUrl, onDownload, showBack, areaTitle, onBack }) {
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? 'bg-black/85 backdrop-blur-xl border-b border-[#FFD700]/[0.15]' : 'bg-transparent'
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? 'bg-[#09090B]/85 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
+          : 'bg-gradient-to-b from-[#09090B]/80 to-transparent backdrop-blur-sm'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 md:px-12 h-14 md:h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/quttr-logo.png"
-            alt="Quttr"
-            className="w-8 h-8 md:w-9 md:h-9 object-contain"
-            onError={(e) => { e.target.style.display = 'none'; }}
-          />
-          <span className="qr-hindi text-[16px] md:text-[17px] font-black tracking-tight">
-            Quttr<span className="text-[#FFD700]">.</span>
-          </span>
+      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] px-3 py-1.5 rounded-full transition-colors truncate max-w-[200px]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{areaTitle}</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#E63946] to-[#B01824] p-1.5 flex items-center justify-center shadow-[0_4px_14px_rgba(230,57,70,0.35)] border border-white/15">
+                <img
+                  src="/quttr-logo.png"
+                  alt="QUTTR"
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              </div>
+              <div className="leading-tight">
+                <span className="text-[17px] font-black tracking-[-0.03em] text-white block">
+                  QUTTR<span className="text-[#FFD700]">.</span>
+                </span>
+                <span className="text-[10px] font-medium text-white/55 tracking-wide uppercase block">
+                  Zero-Wait Salons
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
-        <nav className="hidden md:flex items-center gap-8 text-[13px] text-white/70 font-semibold">
-          <a href="#features" className="qr-hindi hover:text-[#FFD700] transition-colors">फीचर्स</a>
-          <a href="#barbers" className="qr-hindi hover:text-[#FFD700] transition-colors">Barber</a>
-          <a href="#download" className="qr-hindi hover:text-[#FFD700] transition-colors">डाउनलोड</a>
-        </nav>
-
-        <a
+        <motion.a
           href={downloadUrl}
-          onClick={onDownload}
-          className="qr-hindi text-[12px] md:text-[13px] font-bold bg-gradient-to-r from-[#E63946] to-[#B01824] text-white px-4 md:px-5 py-2 md:py-2.5 rounded-full hover:shadow-[0_0_20px_rgba(230,57,70,0.6)] transition-all inline-block"
+          onClick={() => onDownload({ source: 'header' })}
+          target={downloadUrl.startsWith('http') ? '_blank' : undefined}
+          rel={downloadUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.96 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+          className="inline-flex items-center gap-1.5 bg-[#0A8720] hover:bg-[#0C9D26] text-white text-xs sm:text-[13px] font-bold px-4 py-2 rounded-full shadow-[0_4px_16px_rgba(12,131,31,0.35)] transition-colors shrink-0"
         >
-          डाउनलोड
-        </a>
+          <Download className="w-3.5 h-3.5" />
+          <span>Get App</span>
+        </motion.a>
       </div>
     </header>
   );
 }
 
-/* Reusable Play Store themed anchor link button */
-function PlayStoreButton({ href, onClick, size = 'lg', fullWidth = true }) {
-  const sizeClasses =
-    size === 'lg'
-      ? 'text-[15px] sm:text-[18px] md:text-[22px] px-6 sm:px-8 md:px-12 py-4 md:py-5'
-      : 'text-[14px] md:text-[16px] px-5 py-3 md:px-7 md:py-4';
+// ═══════════════════════════════════════════════════════════════════
+// TASK 2: PREMIUM SHOP-SPECIFIC QR VIEW (APPLE / BLINKIT STYLE)
+// ═══════════════════════════════════════════════════════════════════
+function ShopLandingView({
+  shop,
+  barbers,
+  activation,
+  platform,
+  storeLinks,
+  onDownload,
+}) {
+  const images = useMemo(() => getShopImages(shop), [shop]);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setActivePhotoIdx(0);
+    setImgFailed(false);
+  }, [shop?._id]);
+
+  const waitingCount = getWaitingCount(shop);
+  const ratingInfo = getRatingInfo(shop);
+  const locationLabel = formatShopLocation(shop, activation);
+  const avgServiceTime = shop?.queueSettings?.avgServiceTime || 20;
+  const estWaitMinutes =
+    shop?.liveQueue?.estimatedWait ||
+    (waitingCount > 0 ? waitingCount * avgServiceTime : 0);
+
+  const barberDisplayName = useMemo(() => {
+    if (Array.isArray(barbers) && barbers.length > 0) {
+      return barbers
+        .slice(0, 2)
+        .map((b) => b.name)
+        .filter(Boolean)
+        .join(' · ');
+    }
+    if (shop?.owner?.name) return shop.owner.name;
+    if (activation?.owner_name) return activation.owner_name;
+    return 'Senior Stylist';
+  }, [barbers, shop?.owner?.name, activation?.owner_name]);
+
+  const approvedServices = useMemo(() => {
+    const raw = Array.isArray(shop?.services) ? shop.services : [];
+    return raw
+      .filter((s) => s && s.isAvailable !== false && (!s.approvalStatus || s.approvalStatus === 'approved'))
+      .slice(0, 4);
+  }, [shop?.services]);
+
+  const currentHeroPhoto = !imgFailed ? images[activePhotoIdx] : null;
+  const detectedLabel =
+    platform === 'ios'
+      ? 'Ready for iPhone · App Store'
+      : platform === 'android'
+      ? 'Instant Install · Google Play'
+      : 'Available on Android & iOS';
 
   return (
-    <a
-      href={href}
-      onClick={onClick}
-      className={`qr-playstore-btn group relative inline-flex items-center gap-3 text-white font-black rounded-full transition-all duration-300 overflow-hidden ${sizeClasses} ${fullWidth ? 'w-full max-w-md' : ''}`}
+    <section className="max-w-xl mx-auto px-4 pt-3 pb-8">
+      {/* Main Apple-style Showcase Card */}
+      <div className="rounded-[28px] bg-[#121216] border border-white/[0.08] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+        {/* HERO IMAGE WITH FRAMER-MOTION SCALE + GLASSMORPHIC GRADIENT OVERLAY */}
+        <div className="relative h-[300px] sm:h-[360px] w-full overflow-hidden bg-[#18181D]">
+          {currentHeroPhoto ? (
+            <motion.img
+              key={currentHeroPhoto}
+              src={currentHeroPhoto}
+              alt={shop.name}
+              initial={{ opacity: 0, scale: 1.08 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+              onError={() => {
+                if (activePhotoIdx + 1 < images.length) {
+                  setActivePhotoIdx((idx) => idx + 1);
+                } else {
+                  setImgFailed(true);
+                }
+              }}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, scale: 1.06 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1917] via-[#131318] to-[#0D0D12] relative"
+            >
+              <div className="w-20 h-20 rounded-3xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center mb-3 backdrop-blur-md">
+                <Scissors className="w-9 h-9 text-[#FFD700]" />
+              </div>
+              <span className="text-xs font-semibold tracking-widest uppercase text-white/45">
+                {shop.name}
+              </span>
+            </motion.div>
+          )}
+
+          {/* Glassmorphic gradient overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#121216] via-[#121216]/45 to-black/30 pointer-events-none" />
+
+          {/* Top Floating Pills: Verified & Photo Switcher */}
+          <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-xl border border-white/15 text-[11px] font-semibold text-white/95">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{shop.isVerified ? 'QUTTR Verified Salon' : 'QUTTR Partner'}</span>
+            </div>
+
+            {ratingInfo.hasReviews ? (
+              <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-[#FFD700]/30 text-xs font-bold text-[#FFD700]">
+                <Star className="w-3.5 h-3.5 fill-[#FFD700] text-[#FFD700]" />
+                <span>{ratingInfo.average}</span>
+                <span className="text-white/60 font-medium text-[11px]">
+                  ({ratingInfo.count})
+                </span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-[11px] font-semibold text-white/85">
+                <Sparkles className="w-3 h-3 text-[#FFD700]" />
+                <span>Featured</span>
+              </div>
+            )}
+          </div>
+
+          {/* Multi-photo indicator dots */}
+          {images.length > 1 && (
+            <div className="absolute bottom-4 right-4 flex items-center gap-1.5 bg-black/45 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/10">
+              {images.slice(0, 5).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setImgFailed(false);
+                    setActivePhotoIdx(idx);
+                  }}
+                  aria-label={`View photo ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === activePhotoIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* LIVE QUEUE BADGE ON HERO BOTTOM-LEFT */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute bottom-4 left-4"
+          >
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#0B1F13]/85 backdrop-blur-xl border border-emerald-400/35 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+              </span>
+              <span className="text-xs sm:text-[13px] font-bold text-emerald-50 tracking-tight">
+                Live: {waitingCount} {waitingCount === 1 ? 'person' : 'people'} waiting
+              </span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* CONTENT BODY */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="p-5 sm:p-7 space-y-5"
+        >
+          {/* Apple-Style Shop Name + Metadata */}
+          <div className="space-y-3">
+            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-[1.12] text-white">
+              {shop.name}
+            </h1>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {/* Barber Name */}
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+                <div className="w-8 h-8 rounded-lg bg-[#FFD700]/15 flex items-center justify-center shrink-0">
+                  <Scissors className="w-4 h-4 text-[#FFD700]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                    Barber / Stylist
+                  </p>
+                  <p className="text-sm font-semibold text-white truncate">
+                    {barberDisplayName}
+                  </p>
+                </div>
+              </div>
+
+              {/* Location */}
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                    Location
+                  </p>
+                  <p className="text-sm font-semibold text-white truncate">
+                    {locationLabel}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Secondary Live Stats Row */}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-white/75 pt-0.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04]">
+                <Clock className="w-3.5 h-3.5 text-emerald-400" />
+                {estWaitMinutes > 0
+                  ? `Est. wait ~${estWaitMinutes} mins`
+                  : 'No waiting · Immediate chair'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04]">
+                <Star className="w-3.5 h-3.5 fill-[#FFD700] text-[#FFD700]" />
+                {ratingInfo.hasReviews
+                  ? `${ratingInfo.average} (${ratingInfo.count} ${
+                      ratingInfo.count === 1 ? 'review' : 'reviews'
+                    })`
+                  : 'Verified QUTTR Salon'}
+              </span>
+            </div>
+          </div>
+
+          {/* Real Services Menu Preview (when shop has services) */}
+          {approvedServices.length > 0 && (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
+                  Popular Services
+                </p>
+                <span className="text-[11px] font-medium text-emerald-400">
+                  Book in 15 sec on app
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {approvedServices.map((svc, idx) => (
+                  <div
+                    key={svc._id || idx}
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]"
+                  >
+                    <span className="text-xs sm:text-[13px] font-semibold text-white/90 truncate capitalize">
+                      {svc.name}
+                    </span>
+                    <span className="text-xs sm:text-[13px] font-bold text-[#FFD700] shrink-0">
+                      ₹{svc.price}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* BLINKIT-STYLE PRIMARY DOWNLOAD CTA WITH SPRING ANIMATION */}
+          <div className="pt-2 space-y-3">
+            <div className="flex items-center justify-between text-[11px] text-white/55 px-1">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
+                {detectedLabel}
+              </span>
+              <span className="font-semibold text-white/75">Free Download</span>
+            </div>
+
+            <motion.a
+              href={storeLinks.customerPrimary}
+              onClick={() => onDownload({ shopId: shop._id, shopName: shop.name })}
+              target={storeLinks.customerPrimary.startsWith('http') ? '_blank' : undefined}
+              rel={storeLinks.customerPrimary.startsWith('http') ? 'noopener noreferrer' : undefined}
+              whileHover={{ scale: 1.02, y: -2 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+              className="group relative flex items-center justify-between w-full px-5 py-4 rounded-2xl bg-gradient-to-r from-[#0A8720] via-[#0B9824] to-[#08771C] text-white shadow-[0_14px_34px_-6px_rgba(11,152,36,0.55)] border border-emerald-300/25 overflow-hidden"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Download className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <span className="block text-[16px] sm:text-[17px] font-extrabold tracking-tight leading-tight">
+                    Download QUTTR App
+                  </span>
+                  <span className="block text-[11px] sm:text-xs font-medium text-emerald-100/90 mt-0.5">
+                    Join {shop.name.slice(0, 22)}
+                    {shop.name.length > 22 ? '…' : ''} live queue now
+                  </span>
+                </div>
+              </div>
+              <ArrowUpRight className="w-5 h-5 text-white/90 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+            </motion.a>
+
+            {/* Official Store Badges */}
+            <StoreBadgesRow
+              platform={platform}
+              playUrl={platform === 'android' ? storeLinks.customerPrimary : storeLinks.playWeb}
+              iosUrl={storeLinks.appStore}
+              onDownload={onDownload}
+            />
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Concise 3-Benefit Row */}
+      <div className="grid grid-cols-3 gap-2.5 mt-4">
+        {[
+          { icon: Clock, title: 'Live Queue', sub: 'Real-time turns' },
+          { icon: Scissors, title: 'Your Barber', sub: 'Pick favourite' },
+          { icon: CheckCircle2, title: 'Zero Waiting', sub: 'Walk in fresh' },
+        ].map((item, idx) => (
+          <div
+            key={idx}
+            className="p-3 rounded-2xl bg-[#121216] border border-white/[0.06] text-center"
+          >
+            <item.icon className="w-4 h-4 text-emerald-400 mx-auto mb-1.5" />
+            <p className="text-xs font-bold text-white">{item.title}</p>
+            <p className="text-[10px] text-white/50 mt-0.5">{item.sub}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TASK 3: AREA-SPECIFIC QR PAGE (STAGGERED BLINKIT GRID)
+// ═══════════════════════════════════════════════════════════════════
+const gridContainerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.06,
+    },
+  },
+};
+
+const cardItemVariants = {
+  hidden: { opacity: 0, y: 20, scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.45,
+      ease: [0.16, 1, 0.3, 1],
+    },
+  },
+};
+
+function AreaLandingView({
+  areaTitle,
+  shops,
+  exactCount,
+  platform,
+  storeLinks,
+  onDownload,
+  onViewShop,
+}) {
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'short_wait' | 'top_rated'
+
+  const filteredShops = useMemo(() => {
+    const list = [...shops];
+    if (filterMode === 'short_wait') {
+      return list.sort((a, b) => getWaitingCount(a) - getWaitingCount(b));
+    }
+    if (filterMode === 'top_rated') {
+      return list.sort(
+        (a, b) => Number(b.rating?.average || 0) - Number(a.rating?.average || 0)
+      );
+    }
+    return list;
+  }, [shops, filterMode]);
+
+  return (
+    <section className="max-w-5xl mx-auto px-4 pt-4 pb-10 space-y-6">
+      {/* Apple-Style Area Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="rounded-[28px] bg-gradient-to-br from-[#141419] via-[#101014] to-[#0C0C0F] border border-white/[0.08] p-5 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              </span>
+              <span>
+                {exactCount > 0
+                  ? `${exactCount} Salons Live Near ${areaTitle}`
+                  : `${shops.length} Verified Salons on QUTTR`}
+              </span>
+            </div>
+
+            <h1 className="text-[28px] sm:text-[40px] md:text-[46px] font-extrabold tracking-[-0.03em] leading-[1.08] text-white">
+              Discover Top Salons in{' '}
+              <span className="text-[#FFD700]">{areaTitle}</span>
+            </h1>
+
+            <p className="text-sm sm:text-base text-white/65 max-w-xl leading-relaxed">
+              Check live chair wait times, compare real customer ratings, and lock
+              your haircut slot in 15 seconds.
+            </p>
+          </div>
+
+          <div className="shrink-0 w-full md:w-auto flex flex-col gap-2.5">
+            <motion.a
+              href={storeLinks.customerPrimary}
+              onClick={() => onDownload({ area: areaTitle })}
+              target={storeLinks.customerPrimary.startsWith('http') ? '_blank' : undefined}
+              rel={storeLinks.customerPrimary.startsWith('http') ? 'noopener noreferrer' : undefined}
+              whileHover={{ scale: 1.02, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#0A8720] to-[#0B9824] text-white font-bold text-sm sm:text-base shadow-[0_12px_28px_rgba(11,152,36,0.45)] border border-emerald-300/25 w-full md:w-auto"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download QUTTR App</span>
+            </motion.a>
+          </div>
+        </div>
+
+        {/* Store Badges + Filter Pills */}
+        <div className="mt-6 pt-5 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <span className="inline-flex items-center gap-1 text-xs text-white/45 mr-1 shrink-0">
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Sort:
+            </span>
+            {[
+              { id: 'all', label: 'Recommended' },
+              { id: 'short_wait', label: 'Shortest Wait' },
+              { id: 'top_rated', label: 'Top Rated' },
+            ].map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setFilterMode(chip.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
+                  filterMode === chip.id
+                    ? 'bg-white text-black'
+                    : 'bg-white/[0.05] text-white/70 hover:bg-white/[0.1] border border-white/[0.08]'
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
+          <StoreBadgesRow
+            compact
+            platform={platform}
+            playUrl={platform === 'android' ? storeLinks.customerPrimary : storeLinks.playWeb}
+            iosUrl={storeLinks.appStore}
+            onDownload={onDownload}
+          />
+        </div>
+      </motion.div>
+
+      {exactCount === 0 && shops.length > 0 && (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-white/65">
+          <MapPin className="w-3.5 h-3.5 text-[#FFD700] shrink-0" />
+          <span>
+            Showing top verified QUTTR salons across nearby hubs near{' '}
+            <strong className="text-white">{areaTitle}</strong>.
+          </span>
+        </div>
+      )}
+
+      {/* BLINKIT-STYLE STAGGERED SALON GRID */}
+      {filteredShops.length > 0 ? (
+        <motion.div
+          variants={gridContainerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.05 }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+        >
+          {filteredShops.map((shop) => (
+            <AreaShopCard
+              key={shop._id}
+              shop={shop}
+              storeLinks={storeLinks}
+              onViewShop={() => onViewShop(shop)}
+              onBookNow={() => onDownload({ shopId: shop._id, shopName: shop.name })}
+            />
+          ))}
+        </motion.div>
+      ) : (
+        <div className="p-10 rounded-3xl bg-[#121216] border border-white/[0.07] text-center space-y-4">
+          <Scissors className="w-10 h-10 text-[#FFD700] mx-auto" />
+          <h2 className="text-lg font-bold text-white">
+            Salons opening soon in {areaTitle}
+          </h2>
+          <p className="text-sm text-white/60 max-w-md mx-auto">
+            Download QUTTR App to discover nearby barbers and book without waiting in line.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AreaShopCard({ shop, storeLinks, onViewShop, onBookNow }) {
+  const images = getShopImages(shop);
+  const [imgErr, setImgErr] = useState(false);
+  const heroImg = !imgErr ? images[0] : null;
+  const waitingCount = getWaitingCount(shop);
+  const ratingInfo = getRatingInfo(shop);
+  const startPrice = getStartingPrice(shop);
+  const areaLabel = formatShopLocation(shop, null);
+
+  return (
+    <motion.article
+      variants={cardItemVariants}
+      whileHover={{ y: -5, boxShadow: '0 22px 44px -12px rgba(0, 0, 0, 0.7)' }}
+      className="group rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/[0.16] overflow-hidden flex flex-col transition-colors"
     >
-      <span className="qr-btn-shine" />
-      <span className="qr-ps-corner qr-ps-corner-tl" />
-      <span className="qr-ps-corner qr-ps-corner-br" />
-      <div className="relative z-10 flex items-center gap-3 justify-center w-full">
-        <svg viewBox="0 0 512 512" className="w-7 h-7 md:w-10 md:h-10 flex-shrink-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)]">
-          <defs>
-            <linearGradient id="ps-blue" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#00C1FF" />
-              <stop offset="100%" stopColor="#0074E0" />
-            </linearGradient>
-            <linearGradient id="ps-red" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FF3A44" />
-              <stop offset="100%" stopColor="#C1272D" />
-            </linearGradient>
-            <linearGradient id="ps-yellow" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFD400" />
-              <stop offset="100%" stopColor="#FF9A00" />
-            </linearGradient>
-            <linearGradient id="ps-green" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#00E676" />
-              <stop offset="100%" stopColor="#00A344" />
-            </linearGradient>
-          </defs>
-          <path fill="url(#ps-green)" d="M99 8c-6 3-11 9-13 17v462c2 8 7 14 13 17l188-239L99 8z" />
-          <path fill="url(#ps-blue)" d="M99 504c2 4 6 7 10 9l183-176-77-81L99 504z" />
-          <path fill="url(#ps-yellow)" d="M354 256l83-48c11-6 11-22 0-28l-83-48-77 76 77 48z" />
-          <path fill="url(#ps-red)" d="M354 256l-72-72L99 8c-4 2-8 5-10 9l188 239 77 0z" />
+      {/* Card Photo */}
+      <button
+        type="button"
+        onClick={onViewShop}
+        className="relative aspect-[16/10] w-full overflow-hidden bg-[#18181D] text-left focus:outline-none"
+      >
+        {heroImg ? (
+          <img
+            src={heroImg}
+            alt={shop.name}
+            loading="lazy"
+            onError={() => setImgErr(true)}
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1A181D] to-[#101014]">
+            <Scissors className="w-8 h-8 text-[#FFD700]/80 mb-1.5" />
+            <span className="text-[11px] font-semibold text-white/45 px-4 text-center line-clamp-1">
+              {shop.name}
+            </span>
+          </div>
+        )}
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 pointer-events-none" />
+
+        {/* Live queue overlay badge */}
+        <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-emerald-400/30 text-[11px] font-bold text-emerald-100">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+          </span>
+          <span>Live: {waitingCount} waiting</span>
+        </div>
+
+        {/* Rating badge */}
+        <div className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white">
+          <Star className="w-3 h-3 fill-[#FFD700] text-[#FFD700]" />
+          <span>{ratingInfo.hasReviews ? ratingInfo.average : 'New'}</span>
+        </div>
+      </button>
+
+      {/* Card Body */}
+      <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={onViewShop}
+            className="text-left w-full focus:outline-none"
+          >
+            <h3 className="text-[17px] font-bold tracking-tight text-white group-hover:text-[#FFD700] transition-colors line-clamp-1">
+              {shop.name}
+            </h3>
+          </button>
+
+          <div className="flex items-center justify-between text-xs text-white/60 gap-2">
+            <span className="inline-flex items-center gap-1 truncate">
+              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">{areaLabel}</span>
+            </span>
+            {startPrice && (
+              <span className="font-semibold text-white/85 shrink-0">
+                From ₹{startPrice}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Blinkit Card Action Row */}
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={onViewShop}
+            className="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs font-bold text-white transition-colors"
+          >
+            View
+          </button>
+
+          <motion.a
+            href={storeLinks.customerPrimary}
+            onClick={onBookNow}
+            target={storeLinks.customerPrimary.startsWith('http') ? '_blank' : undefined}
+            rel={storeLinks.customerPrimary.startsWith('http') ? 'noopener noreferrer' : undefined}
+            whileTap={{ scale: 0.96 }}
+            className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-[#0A8720] hover:bg-[#0C9D26] text-xs font-bold text-white shadow-[0_6px_16px_rgba(12,131,31,0.3)] transition-colors"
+          >
+            <span>Book Now</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </motion.a>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UX POLISH: OFFICIAL GOOGLE PLAY & APPLE APP STORE BADGES
+// ═══════════════════════════════════════════════════════════════════
+function StoreBadgesRow({ platform, playUrl, iosUrl, onDownload, compact = false }) {
+  return (
+    <div
+      className={`flex items-center gap-2.5 ${
+        compact ? 'justify-start sm:justify-end' : 'justify-center'
+      }`}
+    >
+      {/* Google Play Official Vector Badge */}
+      <motion.a
+        href={playUrl}
+        onClick={() => onDownload({ store: 'google_play' })}
+        target={playUrl.startsWith('http') ? '_blank' : undefined}
+        rel={playUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.97 }}
+        className={`flex items-center gap-2.5 bg-black hover:bg-zinc-900 border rounded-xl transition-all ${
+          compact ? 'px-3 py-1.5' : 'flex-1 justify-center px-3.5 py-2.5'
+        } ${
+          platform === 'android'
+            ? 'border-emerald-400/60 ring-1 ring-emerald-400/30'
+            : 'border-white/20'
+        }`}
+      >
+        <svg viewBox="0 0 512 512" className={compact ? 'w-5 h-5' : 'w-6 h-6 shrink-0'}>
+          <path fill="#00E676" d="M99 8c-6 3-11 9-13 17v462c2 8 7 14 13 17l188-239L99 8z" />
+          <path fill="#00B0FF" d="M99 504c2 4 6 7 10 9l183-176-77-81L99 504z" />
+          <path fill="#FFD400" d="M354 256l83-48c11-6 11-22 0-28l-83-48-77 76 77 48z" />
+          <path fill="#FF3A44" d="M354 256l-72-72L99 8c-4 2-8 5-10 9l188 239 77 0z" />
         </svg>
-        <div className="flex flex-col items-start text-left">
-          <span className="text-[9px] md:text-[11px] font-black text-white/90 tracking-[0.2em] leading-none">
+        <div className="text-left leading-none">
+          <span className="block text-[9px] font-medium uppercase tracking-wider text-white/70">
             GET IT ON
           </span>
-          <span className="text-[18px] sm:text-[22px] md:text-[28px] font-black leading-tight mt-0.5 md:mt-1 text-white">
+          <span className="block text-[13px] font-bold text-white mt-0.5">
             Google Play
           </span>
         </div>
-      </div>
-    </a>
+      </motion.a>
+
+      {/* Apple App Store Official Vector Badge */}
+      <motion.a
+        href={iosUrl}
+        onClick={() => onDownload({ store: 'apple_app_store' })}
+        target="_blank"
+        rel="noopener noreferrer"
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.97 }}
+        className={`flex items-center gap-2.5 bg-black hover:bg-zinc-900 border rounded-xl transition-all ${
+          compact ? 'px-3 py-1.5' : 'flex-1 justify-center px-3.5 py-2.5'
+        } ${
+          platform === 'ios'
+            ? 'border-emerald-400/60 ring-1 ring-emerald-400/30'
+            : 'border-white/20'
+        }`}
+      >
+        <svg viewBox="0 0 384 512" fill="currentColor" className={`${compact ? 'w-5 h-5' : 'w-6 h-6 shrink-0'} text-white`}>
+          <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
+        </svg>
+        <div className="text-left leading-none">
+          <span className="block text-[9px] font-medium text-white/70">
+            Download on the
+          </span>
+          <span className="block text-[13px] font-bold text-white mt-0.5">
+            App Store
+          </span>
+        </div>
+      </motion.a>
+    </div>
   );
 }
 
-function HeroSection({ downloadUrl, onDownload, locationText }) {
-  const [ref, inView] = useInView();
-
-  return (
-    <section
-      ref={ref}
-      className="relative flex items-center justify-center px-4 pt-20 md:pt-24 pb-8 md:pb-14 overflow-hidden"
-    >
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-[#E63946]/[0.18] rounded-full blur-[140px]" />
-        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-[#FFD700]/[0.1] rounded-full blur-[120px]" />
-      </div>
-
-      <div className={`relative z-10 max-w-5xl mx-auto text-center w-full transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-
-        {/* LOGO with static semi-circular arc text */}
-        <div className="flex justify-center mb-4 md:mb-6">
-          <div className="relative w-44 h-44 sm:w-52 sm:h-52 md:w-64 md:h-64 qr-logo-float">
-            <svg
-              viewBox="0 0 400 400"
-              className="absolute inset-0 w-full h-full"
-              style={{ filter: 'drop-shadow(0 0 8px rgba(255, 215, 0, 0.5))' }}
+// ═══════════════════════════════════════════════════════════════════
+// SHIMMERING SKELETON LOADERS
+// ═══════════════════════════════════════════════════════════════════
+function PageSkeleton({ mode = 'shop' }) {
+  if (mode === 'area') {
+    return (
+      <div className="max-w-5xl mx-auto px-4 pt-4 pb-12 space-y-6">
+        <div className="rounded-[28px] bg-[#121216] border border-white/[0.06] p-6 sm:p-8 space-y-4">
+          <div className="skeleton h-6 w-44 rounded-full" />
+          <div className="skeleton h-10 w-3/4 rounded-xl" />
+          <div className="skeleton h-4 w-2/3 rounded-lg" />
+          <div className="skeleton h-12 w-56 rounded-2xl mt-2" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="rounded-2xl bg-[#121216] border border-white/[0.06] overflow-hidden"
             >
-              <defs>
-                <path id="topArcPath" d="M 60,200 A 140,140 0 0,1 340,200" />
-                <path id="bottomArcPath" d="M 60,200 A 140,140 0 0,0 340,200" />
-              </defs>
-
-              <text
-                fill="#FFD700"
-                style={{
-                  fontSize: '26px',
-                  fontWeight: '900',
-                  letterSpacing: '2px',
-                  fontFamily: "'Inter', sans-serif",
-                }}
-              >
-                <textPath href="#topArcPath" startOffset="50%" textAnchor="middle">
-                  ✂️ Quttr ✂️
-                </textPath>
-              </text>
-
-              <text
-                style={{
-                  fontSize: '22px',
-                  fontWeight: '800',
-                  letterSpacing: '1.5px',
-                  fontFamily: "'Inter', sans-serif",
-                }}
-              >
-                <textPath href="#bottomArcPath" startOffset="50%" textAnchor="middle">
-                  <tspan fill="#FFD700">📍 Now in </tspan>
-                  <tspan fill="#FFFFFF" style={{ fontWeight: 900 }}>{locationText}</tspan>
-                </textPath>
-              </text>
-            </svg>
-
-            <div className="absolute inset-12 sm:inset-14 md:inset-16 flex items-center justify-center">
-              <div className="relative w-full h-full">
-                <div className="absolute inset-0 bg-[#E63946]/60 blur-3xl rounded-full qr-logo-pulse" />
-                <div className="relative w-full h-full flex items-center justify-center rounded-full bg-gradient-to-br from-[#E63946] to-[#B01824] border-4 border-[#FFD700]/60 shadow-[0_0_60px_rgba(230,57,70,0.8)]">
-                  <img
-                    src="/quttr-logo.png"
-                    alt="Quttr"
-                    className="w-full h-full object-contain absolute inset-0 p-3"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                      e.target.nextElementSibling.style.display = 'flex';
-                    }}
-                  />
-                  <div className="hidden w-full h-full items-center justify-center">
-                    <svg viewBox="0 0 24 24" className="w-10 h-10 md:w-14 md:h-14 text-[#FFD700]" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="6" cy="6" r="3"/>
-                      <circle cx="6" cy="18" r="3"/>
-                      <line x1="20" y1="4" x2="8.12" y2="15.88" strokeLinecap="round"/>
-                      <line x1="14.47" y1="14.48" x2="20" y2="20" strokeLinecap="round"/>
-                      <line x1="8.12" y1="8.12" x2="12" y2="12" strokeLinecap="round"/>
-                    </svg>
-                  </div>
+              <div className="skeleton aspect-[16/10] w-full rounded-none" />
+              <div className="p-4 space-y-3">
+                <div className="skeleton h-5 w-3/4 rounded-lg" />
+                <div className="skeleton h-3.5 w-1/2 rounded-lg" />
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  <div className="skeleton h-9 rounded-xl" />
+                  <div className="skeleton h-9 rounded-xl" />
                 </div>
               </div>
             </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-xl mx-auto px-4 pt-3 pb-12 space-y-4">
+      <div className="rounded-[28px] bg-[#121216] border border-white/[0.06] overflow-hidden">
+        <div className="skeleton h-[300px] sm:h-[360px] w-full rounded-none" />
+        <div className="p-5 sm:p-7 space-y-4">
+          <div className="skeleton h-8 w-4/5 rounded-xl" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="skeleton h-14 rounded-xl" />
+            <div className="skeleton h-14 rounded-xl" />
+          </div>
+          <div className="skeleton h-4 w-2/3 rounded-lg" />
+          <div className="skeleton h-14 w-full rounded-2xl mt-2" />
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="skeleton h-12 rounded-xl" />
+            <div className="skeleton h-12 rounded-xl" />
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
 
-        <div className="inline-flex items-center gap-2 mb-3 md:mb-4 max-w-[95%]">
-          <span className="qr-hindi text-[13px] md:text-[15px] font-black tracking-wider px-4 py-2 md:px-5 md:py-2.5 rounded-full border-2 border-[#FFD700]/50 bg-gradient-to-r from-[#FFD700]/[0.15] via-[#E63946]/[0.1] to-[#FFD700]/[0.15] backdrop-blur-md shadow-[0_0_20px_rgba(255,215,0,0.2)]">
-            📍 <span className="text-white/90">अब आपके शहर</span>{' '}
-            <span className="text-[#FFD700] font-black uppercase">{locationText}</span>{' '}
-            <span className="text-white/90">में भी!</span>
-          </span>
-        </div>
+// ═══════════════════════════════════════════════════════════════════
+// MOBILE STICKY BOTTOM CTA & BARBER SECTION
+// ═══════════════════════════════════════════════════════════════════
+function StickyMobileCTA({ mode, shop, areaTitle, downloadUrl, onDownload }) {
+  const label =
+    mode === 'shop' && shop
+      ? `Book at ${shop.name}`
+      : `Explore ${areaTitle} on QUTTR`;
 
-        <div className="hidden sm:inline-flex items-center gap-2 mb-3 md:mb-4">
-          <span className="qr-hindi text-[10px] md:text-[11px] font-black tracking-[0.2em] text-white/60 uppercase px-4 py-1.5 rounded-full border border-white/10 bg-white/[0.03]">
-            ✂️ भारत का #1 Barber ऐप
-          </span>
-        </div>
-
-        <h1 className="qr-hindi qr-hero-title text-[32px] sm:text-[46px] md:text-[72px] font-black leading-[1.15] tracking-tight text-white mb-2 md:mb-3">
-          <span className="qr-gold-red-gradient block pb-1">इंतज़ार खत्म</span>
-          <span className="text-white block pb-1">फ्रेश लुक शुरू</span>
-        </h1>
-
-        <p className="text-[15px] sm:text-[18px] md:text-[24px] font-bold text-white/70 mb-2 md:mb-3 tracking-tight">
-          Skip the Wait. Walk in Fresh.
-        </p>
-
-        <p className="qr-hindi text-[14px] sm:text-[16px] md:text-[20px] text-[#FFD700] mb-4 md:mb-6 font-bold px-4">
-          बुकिंग सेकंडों में। Barber आपकी पसंद का।
-        </p>
-
-        <div className="flex flex-col items-center gap-3 md:gap-4 mb-4 px-4">
-          <PlayStoreButton href={downloadUrl} onClick={onDownload} size="lg" />
-
-          <div className="flex flex-col items-center gap-0.5">
-            <p className="qr-hindi text-[14px] md:text-[17px] font-black text-[#FFD700] qr-bounce-down">
-              👇 अभी डाउनलोड करें
-            </p>
-            <p className="qr-hindi text-[11px] md:text-[12px] text-white/50 font-semibold">
-              100% Free · कोई छिपा शुल्क नहीं
-            </p>
-          </div>
-        </div>
-
-        <p className="qr-hindi text-[13px] md:text-[16px] text-white/60 max-w-2xl mx-auto leading-relaxed mb-6 md:mb-8 px-4">
-          अब लाइन में लगने की जरूरत नहीं। घर बैठे बुक करें,
-          अपनी बारी पर पहुंचे, और फ्रेश लुक के साथ निकलें।
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-4 md:pt-6 border-t border-white/10 max-w-2xl mx-auto px-4">
-          <div className="flex items-center gap-2">
-            <div className="flex text-[#FFD700]">
-              {[...Array(5)].map((_, i) => (
-                <svg key={i} className="w-3.5 h-3.5 md:w-4 md:h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
-                </svg>
-              ))}
-            </div>
-            <span className="text-[12px] md:text-[13px] font-bold text-white/80">4.8 Rating</span>
-          </div>
-          <div className="w-px h-4 bg-white/20 hidden sm:block" />
-          <p className="qr-hindi text-[12px] md:text-[13px] font-bold text-white/80">
-            ⭐ 10,000+ लोग जुड़े हैं
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-40 sm:hidden px-4 py-3 bg-[#09090B]/90 backdrop-blur-2xl border-t border-white/[0.08]">
+      <motion.a
+        href={downloadUrl}
+        onClick={() => onDownload({ source: 'sticky_mobile' })}
+        target={downloadUrl.startsWith('http') ? '_blank' : undefined}
+        rel={downloadUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+        whileTap={{ scale: 0.97 }}
+        className="flex items-center justify-between w-full px-4 py-3 rounded-2xl bg-[#0A8720] text-white shadow-[0_8px_24px_rgba(10,135,32,0.45)]"
+      >
+        <div className="min-w-0 pr-3">
+          <p className="text-[11px] font-medium text-emerald-100 truncate">
+            {label}
+          </p>
+          <p className="text-sm font-extrabold tracking-tight">
+            Download QUTTR App
           </p>
         </div>
-      </div>
-    </section>
+        <span className="px-3.5 py-1.5 rounded-xl bg-white text-[#086E19] text-xs font-extrabold shrink-0">
+          Get App
+        </span>
+      </motion.a>
+    </div>
   );
 }
 
-function FeatureOne() {
-  const [ref, inView] = useInView();
+function BarberPartnerBanner({ businessUrl, onDownload }) {
   return (
-    <section ref={ref} id="features" className="min-h-screen flex items-center px-4 py-24 md:py-32 border-t border-white/[0.06] relative overflow-hidden">
-      <div className="absolute top-1/2 right-0 w-[400px] h-[400px] bg-[#E63946]/[0.12] rounded-full blur-[120px] pointer-events-none" />
-      <div className="max-w-7xl mx-auto w-full relative">
-        <div className="grid md:grid-cols-2 gap-12 md:gap-24 items-center">
-          <div className={`transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <p className="qr-hindi text-[12px] md:text-[13px] font-black tracking-[0.25em] text-[#FFD700] uppercase mb-6">⚡ स्पीड · SPEED</p>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight mb-2 text-white">सिर्फ 15 सेकंड</h2>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight text-white/40 mb-6">में बुकिंग</h2>
-            <p className="text-[18px] md:text-[24px] font-bold text-[#FFD700] mb-4">Book in seconds. Not minutes.</p>
-            <p className="qr-hindi text-[16px] md:text-[19px] text-white/70 leading-relaxed font-medium">फोन कॉल भूल जाइए। लाइन भूल जाइए। बस टैप करें, समय चुनें, और बुकिंग हो गई।</p>
-          </div>
-          <div className={`transition-all duration-1000 delay-200 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="relative aspect-square max-w-md mx-auto">
-              <div className="absolute inset-0 bg-gradient-to-br from-[#E63946]/25 via-[#FFD700]/15 to-transparent rounded-3xl border border-[#FFD700]/25" />
-              <div className="relative h-full flex items-center justify-center">
-                <div className="text-center">
-                  <div className="qr-gold-red-gradient text-[120px] md:text-[200px] font-black tracking-tight leading-none">15</div>
-                  <div className="qr-hindi text-[24px] md:text-[32px] font-black text-white/80 mt-2">सेकंड</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FeatureTwo() {
-  const [ref, inView] = useInView();
-  return (
-    <section ref={ref} className="min-h-screen flex items-center px-4 py-24 md:py-32 border-t border-white/[0.06]">
-      <div className="max-w-7xl mx-auto w-full">
-        <div className="grid md:grid-cols-2 gap-12 md:gap-24 items-center">
-          <div className={`md:order-2 transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <p className="qr-hindi text-[12px] md:text-[13px] font-black tracking-[0.25em] text-[#FFD700] uppercase mb-6">💈 पसंद · CHOICE</p>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight mb-2 text-white">अपना पसंदीदा</h2>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight qr-gold-red-gradient mb-6">Barber चुनें</h2>
-            <p className="text-[18px] md:text-[24px] font-bold text-[#FFD700] mb-4">Your Barber. Your Choice.</p>
-            <p className="qr-hindi text-[16px] md:text-[19px] text-white/70 leading-relaxed font-medium">शहर के 500 से ज्यादा Barber में से चुनें। रिव्यू पढ़ें, तस्वीरें देखें, बुक करें।</p>
-          </div>
-          <div className={`md:order-1 transition-all duration-1000 delay-200 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="relative aspect-square max-w-md mx-auto">
-              <div className="absolute inset-0 bg-gradient-to-tr from-[#E63946]/20 via-transparent to-[#FFD700]/15 rounded-3xl border border-[#E63946]/25" />
-              <div className="relative h-full flex items-center justify-center p-8">
-                <div className="grid grid-cols-2 gap-4 w-full">
-                  {[{ name: 'राज', rating: '4.9' },{ name: 'अमित', rating: '4.8' },{ name: 'विकास', rating: '4.9' },{ name: 'सुनील', rating: '4.7' }].map((b, i) => (
-                    <div key={i} className="aspect-square bg-gradient-to-br from-white/[0.08] to-white/[0.02] rounded-2xl border border-white/10 hover:border-[#FFD700]/50 transition-all flex flex-col items-center justify-center p-4">
-                      <div className="w-14 h-14 bg-gradient-to-br from-[#E63946]/50 to-[#B01824]/50 rounded-full mb-3 flex items-center justify-center border-2 border-[#FFD700]/30">
-                        <span className="qr-hindi text-white font-black text-lg">{b.name[0]}</span>
-                      </div>
-                      <div className="qr-hindi text-[14px] font-bold text-white/90">{b.name}</div>
-                      <div className="text-[11px] text-[#FFD700] mt-1 font-bold">★ {b.rating}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FeatureThree() {
-  const [ref, inView] = useInView();
-  return (
-    <section ref={ref} className="min-h-screen flex items-center px-4 py-24 md:py-32 border-t border-white/[0.06]">
-      <div className="max-w-7xl mx-auto w-full">
-        <div className="grid md:grid-cols-2 gap-12 md:gap-24 items-center">
-          <div className={`transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <p className="qr-hindi text-[12px] md:text-[13px] font-black tracking-[0.25em] text-[#FFD700] uppercase mb-6">📍 लाइव ट्रैकिंग · LIVE</p>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight mb-2 text-white">अपनी बारी</h2>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight text-white/40 mb-6">लाइव देखें</h2>
-            <p className="text-[18px] md:text-[24px] font-bold text-[#FFD700] mb-4">Track your turn in real-time.</p>
-            <p className="qr-hindi text-[16px] md:text-[19px] text-white/70 leading-relaxed font-medium">GPS के साथ लाइव क्यू ट्रैकिंग। भीड़ में बैठने की जरूरत नहीं।</p>
-          </div>
-          <div className={`transition-all duration-1000 delay-200 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="relative aspect-square max-w-md mx-auto">
-              <div className="absolute inset-0 bg-gradient-to-bl from-[#FFD700]/20 to-transparent rounded-3xl border border-[#FFD700]/25" />
-              <div className="relative h-full flex flex-col justify-center items-center p-8">
-                <div className="qr-hindi text-[16px] md:text-[18px] text-white/70 mb-4 font-bold">आपकी बारी में</div>
-                <div className="qr-gold-red-gradient text-[80px] md:text-[140px] font-black tracking-tight leading-none">8</div>
-                <div className="qr-hindi text-[24px] md:text-[32px] font-black text-white/80 mt-2">मिनट</div>
-                <div className="mt-8 w-full max-w-xs">
-                  <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full w-3/4 bg-gradient-to-r from-[#E63946] to-[#FFD700] qr-progress-bar" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FeatureFour() {
-  const [ref, inView] = useInView();
-  return (
-    <section ref={ref} className="min-h-screen flex items-center px-4 py-24 md:py-32 border-t border-white/[0.06]">
-      <div className="max-w-7xl mx-auto w-full">
-        <div className="grid md:grid-cols-2 gap-12 md:gap-24 items-center">
-          <div className={`md:order-2 transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <p className="qr-hindi text-[12px] md:text-[13px] font-black tracking-[0.25em] text-[#FFD700] uppercase mb-6">🎁 रिवॉर्ड्स · REWARDS</p>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight mb-2 text-white">हर विजिट पर</h2>
-            <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight qr-gold-red-gradient mb-6">पॉइंट्स कमाएं</h2>
-            <p className="text-[18px] md:text-[24px] font-bold text-[#FFD700] mb-4">Earn rewards every visit.</p>
-            <p className="qr-hindi text-[16px] md:text-[19px] text-white/70 leading-relaxed font-medium">हर बुकिंग पर पॉइंट्स कमाएं। छूट और फ्री सर्विस के लिए रिडीम करें।</p>
-          </div>
-          <div className={`md:order-1 transition-all duration-1000 delay-200 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <div className="relative aspect-square max-w-md mx-auto">
-              <div className="absolute inset-0 bg-gradient-to-tr from-[#FFD700]/20 via-[#E63946]/12 to-transparent rounded-3xl border border-[#FFD700]/30" />
-              <div className="relative h-full flex flex-col justify-center items-center p-8">
-                <div className="qr-hindi text-[13px] md:text-[14px] text-white/70 mb-2 tracking-[0.2em] uppercase font-black">आपके पॉइंट्स</div>
-                <div className="qr-gold-red-gradient text-[70px] md:text-[130px] font-black tracking-tight leading-none">2,450</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function HowItWorks() {
-  const [ref, inView] = useInView();
-  const steps = [
-    { num: '01', hi: 'Barber चुनें', en: 'Choose Barber', desc: 'पास के वेरिफाइड Barber देखें' },
-    { num: '02', hi: 'स्लॉट बुक करें', en: 'Book Your Slot', desc: 'अपनी सुविधा का समय चुनें' },
-    { num: '03', hi: 'फ्रेश निकलें', en: 'Walk in Fresh', desc: 'सही समय पर पहुंचे, बिना इंतज़ार' },
-  ];
-  return (
-    <section ref={ref} className="px-4 py-24 md:py-32 border-t border-white/[0.06]">
-      <div className="max-w-7xl mx-auto">
-        <div className={`text-center mb-20 transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          <p className="qr-hindi text-[12px] md:text-[13px] font-black tracking-[0.25em] text-[#FFD700] uppercase mb-6">कैसे काम करता है</p>
-          <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight mb-4">
-            <span className="qr-gold-red-gradient">बस 3 आसान स्टेप्स</span>
+    <section className="max-w-5xl mx-auto px-4 mt-4">
+      <div className="rounded-3xl bg-[#121216] border border-white/[0.07] p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#FFD700]">
+            For Salon Owners & Barbers
+          </p>
+          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+            Own a salon? Manage bookings with AI & zero wait chaos.
           </h2>
         </div>
-        <div className="grid md:grid-cols-3 gap-8 md:gap-12">
-          {steps.map((step, i) => (
-            <div key={i} className={`relative transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`} style={{ transitionDelay: `${i * 150}ms` }}>
-              <div className="qr-gold-red-gradient text-[80px] md:text-[130px] font-black tracking-tight leading-none opacity-40 mb-4">{step.num}</div>
-              <h3 className="qr-hindi text-[28px] md:text-[38px] font-black tracking-tight mb-2 text-white">{step.hi}</h3>
-              <p className="text-[15px] font-bold text-[#FFD700] mb-3">{step.en}</p>
-              <p className="qr-hindi text-[16px] text-white/70 leading-relaxed">{step.desc}</p>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a
+            href={businessUrl}
+            onClick={onDownload}
+            target={businessUrl.startsWith('http') ? '_blank' : undefined}
+            rel={businessUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-bold transition-colors"
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>QUTTR Business App</span>
+          </a>
+          <a
+            href="tel:+919519953149"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-semibold text-white transition-colors"
+          >
+            <Phone className="w-3.5 h-3.5 text-[#FFD700]" />
+            <span>Call Support</span>
+          </a>
         </div>
       </div>
     </section>
   );
 }
 
-function TestimonialsSection() {
-  const [ref, inView] = useInView();
-  const testimonials = [
-    { quote: 'अब घंटों इंतज़ार नहीं करना पड़ता। Quttr ने काम आसान कर दिया।', name: 'राहुल शर्मा', city: 'दिल्ली' },
-    { quote: 'क्यू ट्रैकिंग बहुत बढ़िया है। मैं सही समय पर पहुंचता हूं।', name: 'अमित कुमार', city: 'मुंबई' },
-    { quote: 'मेरा पसंदीदा Barber हमेशा Quttr पर मिलता है।', name: 'विकास सिंह', city: 'बैंगलोर' },
-  ];
+function FooterBar() {
   return (
-    <section ref={ref} className="px-4 py-24 md:py-32 border-t border-white/[0.06] bg-gradient-to-b from-[#0A0000] to-black">
-      <div className="max-w-7xl mx-auto">
-        <div className={`text-center mb-20 transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          <h2 className="qr-hindi text-[36px] sm:text-[48px] md:text-[64px] font-black leading-[1.15] tracking-tight mb-4">
-            <span className="text-white">10,000+ लोगों का</span>
-            <br />
-            <span className="qr-gold-red-gradient">भरोसा</span>
-          </h2>
-        </div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {testimonials.map((t, i) => (
-            <div key={i} className={`bg-gradient-to-br from-white/[0.05] to-white/[0.01] border border-white/[0.1] rounded-2xl p-8 transition-all duration-1000 hover:border-[#FFD700]/50 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`} style={{ transitionDelay: `${i * 100}ms` }}>
-              <div className="flex gap-1 mb-6">
-                {[...Array(5)].map((_, j) => (
-                  <svg key={j} className="w-5 h-5 text-[#FFD700]" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
-                  </svg>
-                ))}
-              </div>
-              <p className="qr-hindi text-[17px] leading-relaxed text-white/90 mb-6 font-semibold">"{t.quote}"</p>
-              <div className="flex items-center gap-3 pt-4 border-t border-white/10">
-                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#E63946] to-[#B01824] flex items-center justify-center border-2 border-[#FFD700]/30">
-                  <span className="qr-hindi text-white font-black text-lg">{t.name[0]}</span>
-                </div>
-                <div>
-                  <div className="qr-hindi text-[15px] font-black text-white">{t.name}</div>
-                  <div className="qr-hindi text-[13px] text-[#FFD700] font-semibold">{t.city}</div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function BarberSection({ downloadUrl, onDownload }) {
-  const [ref, inView] = useInView();
-  const benefits = [
-    { hi: 'डिजिटल बुकिंग मैनेजमेंट', en: 'Digital appointment management' },
-    { hi: 'लाइव कमाई ट्रैकिंग', en: 'Real-time earnings dashboard' },
-    { hi: 'ज्यादा कस्टमर पाएं', en: 'Grow your customer base' },
-    { hi: 'बिज़नेस एनालिटिक्स', en: 'Business analytics' },
-    { hi: 'मार्केटिंग सपोर्ट', en: 'Marketing tools' },
-  ];
-  return (
-    <section ref={ref} id="barbers" className="px-4 py-24 md:py-32 border-t border-white/[0.06]" style={{ background: 'linear-gradient(180deg, #050A20 0%, #000000 100%)' }}>
-      <div className="max-w-6xl mx-auto">
-        <div className={`transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          <div className="flex flex-col items-center mb-12">
-            <div className="relative w-24 h-24 md:w-32 md:h-32 mb-6 qr-logo-float">
-              <div className="absolute inset-0 bg-[#1A237E] blur-3xl rounded-full opacity-70 qr-logo-pulse" />
-              <div className="relative w-full h-full flex items-center justify-center rounded-3xl bg-gradient-to-br from-[#1A237E] to-[#0D1440] border-2 border-[#FFD700]/30">
-                <img src="/quttr-business-logo.png" alt="Quttr Business" className="w-full h-full object-contain absolute inset-0" onError={(e) => { e.target.style.display = 'none'; e.target.nextElementSibling.style.display = 'flex'; }} />
-                <div className="hidden w-full h-full items-center justify-center"><span className="text-5xl">💼</span></div>
-              </div>
-            </div>
-            <p className="qr-hindi text-[12px] md:text-[13px] font-black tracking-wider text-[#FFD700] uppercase px-4 py-2 rounded-full border border-[#FFD700]/40 bg-[#FFD700]/[0.08]">💼 Barber के लिए</p>
-          </div>
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight mb-2 text-white">अपना बिज़नेस</h2>
-              <h2 className="qr-hindi text-[38px] sm:text-[52px] md:text-[72px] font-black leading-[1.15] tracking-tight qr-blue-gold-gradient mb-6">बढ़ाएं</h2>
-              <p className="text-[18px] md:text-[24px] font-bold text-[#FFD700] mb-4">Grow Your Business.</p>
-              <p className="qr-hindi text-[16px] md:text-[19px] text-white/70 leading-relaxed mb-8 font-medium">हज़ारों Barber पहले से Quttr बिज़नेस के साथ अपना बिज़नेस बढ़ा रहे हैं।</p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <a
-                  href={downloadUrl}
-                  onClick={onDownload}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="qr-mega-btn-blue group relative inline-flex items-center justify-center gap-3 text-white text-[15px] md:text-[18px] font-black px-6 py-4 md:px-8 md:py-5 rounded-full transition-all duration-300 overflow-hidden text-center"
-                >
-                  <span className="qr-btn-shine" />
-                  <div className="relative z-10 flex items-center gap-3">
-                    <svg viewBox="0 0 512 512" className="w-6 h-6 md:w-8 md:h-8 flex-shrink-0">
-                      <path fill="#FFD700" d="M99 8c-6 3-11 9-13 17v462c2 8 7 14 13 17l255-248L99 8z" />
-                    </svg>
-                    <span className="qr-hindi">Quttr बिज़नेस डाउनलोड</span>
-                  </div>
-                </a>
-                <a href="tel:+919519953149" className="qr-hindi inline-flex items-center justify-center gap-2 text-[15px] font-bold text-[#FFD700] hover:text-white px-6 py-4 rounded-full border-2 border-[#FFD700]/40 hover:border-[#FFD700] transition-all">
-                  📞 कॉल करें
-                </a>
-              </div>
-            </div>
-            <div>
-              <ul className="space-y-4">
-                {benefits.map((benefit, i) => (
-                  <li key={i} className="flex items-start gap-4 group">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FFD700] to-[#B08900] flex items-center justify-center flex-shrink-0 mt-1 group-hover:scale-110 transition-transform">
-                      <svg className="w-5 h-5 text-black" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="qr-hindi text-[17px] font-black text-white">{benefit.hi}</div>
-                      <div className="text-[13px] text-white/50 mt-0.5">{benefit.en}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FinalCTASection({ downloadUrl, onDownload, locationText }) {
-  const [ref, inView] = useInView();
-  return (
-    <section ref={ref} id="download" className="relative px-4 py-32 md:py-48 border-t border-white/[0.06] overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-[#E63946]/[0.18] rounded-full blur-[160px]" />
-      </div>
-      <div className={`relative max-w-4xl mx-auto text-center transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-        <div className="qr-hindi inline-block text-[14px] md:text-[16px] font-bold text-[#FFD700] mb-6 px-5 py-2.5 rounded-full border border-[#FFD700]/40 bg-[#FFD700]/[0.08]">
-          📍 <span className="text-white/90">अब आपके शहर</span>{' '}
-          <span className="uppercase font-black text-[#FFD700]">{locationText}</span>{' '}
-          <span className="text-white/90">में भी!</span>
-        </div>
-        <h2 className="qr-hindi text-[60px] md:text-[140px] font-black leading-[1.15] tracking-tight mb-4">
-          <span className="qr-gold-red-gradient">तैयार?</span>
-        </h2>
-        <p className="qr-hindi text-[20px] md:text-[28px] text-white/80 mb-4 font-bold">Quttr डाउनलोड करें</p>
-        <p className="qr-hindi text-[16px] md:text-[20px] text-white/50 mb-12 max-w-2xl mx-auto leading-relaxed">इंतज़ार को कहें अलविदा।</p>
-
-        <PlayStoreButton href={downloadUrl} onClick={onDownload} size="lg" />
-
-        <p className="qr-hindi mt-8 text-[16px] md:text-[18px] font-black text-[#FFD700] qr-bounce-down">👇 अभी डाउनलोड करें · Free</p>
-      </div>
-    </section>
-  );
-}
-
-function FooterSection() {
-  return (
-    <footer className="px-4 py-16 border-t border-white/[0.06] bg-black">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <span className="qr-hindi text-[20px] font-black">Quttr<span className="text-[#FFD700]">.</span></span>
-          </div>
-          <p className="qr-hindi text-[15px] text-white/60 font-semibold mb-2">भारत का सबसे तेज़ Barber बुकिंग ऐप</p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-6 mb-12 text-[13px] font-semibold">
-          <a href="mailto:support@quttrr.com" className="text-white/60 hover:text-[#FFD700] transition-colors">support@quttrr.com</a>
-          <a href="tel:+919519953149" className="text-white/60 hover:text-[#FFD700] transition-colors">+91 9519953149</a>
-          <a href="https://instagram.com/quttrofficial" target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-[#FFD700] transition-colors">Instagram</a>
-        </div>
-        <div className="pt-8 border-t border-white/[0.06] flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-[12px] text-white/40 font-semibold">© 2025 Quttr. सर्वाधिकार सुरक्षित.</p>
-          <p className="qr-hindi text-[12px] text-white/40 font-semibold">प्यार से भारत में बनाया गया 🇮🇳</p>
+    <footer className="max-w-5xl mx-auto px-4 pt-8 pb-4 text-center sm:text-left">
+      <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/45">
+        <p>© 2026 QUTTR · Skip the Wait. Walk in Fresh.</p>
+        <div className="flex items-center gap-5">
+          <a href="mailto:support@quttrr.com" className="hover:text-white transition-colors">
+            support@quttrr.com
+          </a>
+          <a
+            href="https://instagram.com/quttrofficial"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-white transition-colors"
+          >
+            Instagram
+          </a>
         </div>
       </div>
     </footer>
-  );
-}
-
-function GlobalStyles() {
-  return (
-    <style jsx global>{`
-      * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-      body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #000; color: #fff; }
-      html { scroll-behavior: smooth; }
-      .qr-hero-title { font-feature-settings: 'kern' 1; overflow: visible !important; }
-      .qr-hindi { font-family: 'Noto Sans Devanagari', 'Inter', sans-serif; line-height: 1.4 !important; }
-      h1.qr-hindi, h2.qr-hindi { line-height: 1.25 !important; padding-bottom: 0.1em; }
-
-      .qr-gold-red-gradient {
-        background: linear-gradient(135deg, #FFD700 0%, #E63946 50%, #FFD700 100%);
-        background-size: 200% auto;
-        -webkit-background-clip: text; background-clip: text;
-        -webkit-text-fill-color: transparent;
-        animation: qr-gradient-shift 6s ease-in-out infinite;
-        display: inline-block; padding-bottom: 0.15em;
-      }
-      .qr-blue-gold-gradient {
-        background: linear-gradient(135deg, #FFD700 0%, #3949AB 50%, #FFD700 100%);
-        background-size: 200% auto;
-        -webkit-background-clip: text; background-clip: text;
-        -webkit-text-fill-color: transparent;
-        animation: qr-gradient-shift 6s ease-in-out infinite;
-        display: inline-block; padding-bottom: 0.15em;
-      }
-      @keyframes qr-gradient-shift {
-        0%, 100% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-      }
-
-      .qr-playstore-btn {
-        background: linear-gradient(135deg, #1A73E8 0%, #0D47A1 45%, #1565C0 100%);
-        box-shadow:
-          0 0 0 1px rgba(255,255,255,0.12),
-          inset 0 1px 0 rgba(255,255,255,0.2),
-          0 12px 32px -6px rgba(26,115,232,0.55),
-          0 20px 60px -10px rgba(0,0,0,0.7);
-        animation: qr-playstore-pulse 3s ease-in-out infinite;
-        display: inline-block;
-      }
-      .qr-playstore-btn:hover {
-        transform: scale(1.03) translateY(-2px);
-        box-shadow:
-          0 0 0 2px rgba(255,255,255,0.2),
-          inset 0 1px 0 rgba(255,255,255,0.25),
-          0 18px 42px -6px rgba(26,115,232,0.75),
-          0 25px 70px -10px rgba(0,0,0,0.85);
-      }
-      .qr-playstore-btn:active { transform: scale(0.98); }
-      @keyframes qr-playstore-pulse {
-        0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 32px -6px rgba(26,115,232,0.55), 0 20px 60px -10px rgba(0,0,0,0.7); }
-        50% { box-shadow: 0 0 0 2px rgba(52,168,83,0.4), inset 0 1px 0 rgba(255,255,255,0.25), 0 15px 40px -6px rgba(26,115,232,0.75), 0 0 60px rgba(52,168,83,0.35); }
-      }
-      .qr-ps-corner {
-        position: absolute; width: 90px; height: 90px;
-        border-radius: 9999px; filter: blur(28px);
-        opacity: 0.55; pointer-events: none;
-      }
-      .qr-ps-corner-tl { top: -30px; left: -20px; background: radial-gradient(circle, #34A853 0%, transparent 70%); }
-      .qr-ps-corner-br { bottom: -30px; right: -20px; background: radial-gradient(circle, #FBBC05 0%, transparent 70%); }
-
-      .qr-mega-btn-blue {
-        background: linear-gradient(135deg, #3949AB 0%, #1A237E 100%);
-        box-shadow: 0 0 0 1px rgba(255,215,0,0.3), 0 15px 50px -8px rgba(26,35,126,0.7);
-        display: inline-block;
-      }
-      .qr-mega-btn-blue:hover { transform: scale(1.03); }
-
-      .qr-btn-shine {
-        position: absolute; inset: 0;
-        background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.35) 50%, transparent 80%);
-        transform: translateX(-150%) skewX(-20deg);
-        animation: qr-shine-move 3s ease-in-out infinite;
-      }
-      @keyframes qr-shine-move {
-        0% { transform: translateX(-150%) skewX(-20deg); }
-        60%, 100% { transform: translateX(200%) skewX(-20deg); }
-      }
-      .qr-logo-float { animation: qr-float 4s ease-in-out infinite; }
-      @keyframes qr-float {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-12px); }
-      }
-      .qr-logo-pulse { animation: qr-pulse 3s ease-in-out infinite; }
-      @keyframes qr-pulse {
-        0%, 100% { opacity: 0.5; transform: scale(1); }
-        50% { opacity: 0.8; transform: scale(1.15); }
-      }
-      .qr-bounce-down { animation: qr-bounce-down-anim 1.6s ease-in-out infinite; }
-      @keyframes qr-bounce-down-anim {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(6px); }
-      }
-      .qr-progress-bar { animation: qr-progress 2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-      @keyframes qr-progress {
-        0% { width: 25%; } 50% { width: 75%; } 100% { width: 25%; }
-      }
-      ::selection { background: rgba(230,57,70,0.4); color: white; }
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after {
-          animation-duration: 0.001ms !important;
-          transition-duration: 0.001ms !important;
-        }
-      }
-    `}</style>
   );
 }
